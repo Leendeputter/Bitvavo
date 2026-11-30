@@ -9,7 +9,7 @@ namespace Procurement.Data.Configurations
     {
         public SupplierConfiguration()
         {
-            ToTable("Procurement_Supplier");
+            ToTable("UniPro_Procurement_Supplier");
             HasKey(s => s.Id);
 
             Property(s => s.SupplierCode).HasMaxLength(20).IsRequired()
@@ -50,7 +50,7 @@ namespace Procurement.Data.Configurations
     {
         public SupplierCapabilityRecordConfiguration()
         {
-            ToTable("Procurement_SupplierCapability");
+            ToTable("UniPro_Procurement_SupplierCapability");
             HasKey(c => c.Id);
 
             Property(c => c.Capability).HasMaxLength(50).IsRequired();

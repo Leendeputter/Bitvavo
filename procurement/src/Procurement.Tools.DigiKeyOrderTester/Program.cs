@@ -19,7 +19,7 @@ namespace Procurement.Tools.DigiKeyOrderTester
     /// MainForm's "Order plaatsen"/"Orderbevestiging verwerken" use, but without going through
     /// ProcurementEngine/MaxErpConnector first — so this never writes a PO into MAX, nor requires one
     /// to already exist locally for a status lookup. Only reads the already-authorized DIGIKEY row
-    /// from Procurement_Supplier (IsSandbox/AccountId/contact fields) plus the DigiKey secrets from
+    /// from UniPro_Procurement_Supplier (IsSandbox/AccountId/contact fields) plus the DigiKey secrets from
     /// the SharedSecrets database (ClientId/ClientSecret/RefreshToken), via the exact same
     /// SecretSettings the real app uses — so the Windows user running this needs a SecretAccess
     /// grant for those three, same as in the app.
@@ -104,7 +104,7 @@ namespace Procurement.Tools.DigiKeyOrderTester
                 {
                     // Blocking, since this short-lived process would otherwise risk exiting before
                     // the write lands. Now goes to SharedSecrets (db_datawriter for the MAX login per
-                    // UniPro's permission script) instead of Procurement_Supplier, which this tool's
+                    // UniPro's permission script) instead of UniPro_Procurement_Supplier, which this tool's
                     // login couldn't UPDATE — hence the old "paste this UPDATE in SSMS" fallback is gone.
                     httpClient.OnRefreshTokenRotated = newToken =>
                     {

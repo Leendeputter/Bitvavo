@@ -7,7 +7,7 @@ namespace Procurement.Data.Configurations
     {
         public SupplierOfferPackagingOptionConfiguration()
         {
-            ToTable("Procurement_SupplierOfferPackaging");
+            ToTable("UniPro_Procurement_SupplierOfferPackaging");
             HasKey(p => p.Id);
         }
     }

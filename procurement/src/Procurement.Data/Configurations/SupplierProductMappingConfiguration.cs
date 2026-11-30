@@ -9,7 +9,7 @@ namespace Procurement.Data.Configurations
     {
         public SupplierProductMappingConfiguration()
         {
-            ToTable("Procurement_SupplierProductMapping");
+            ToTable("UniPro_Procurement_SupplierProductMapping");
             HasKey(m => m.Id);
 
             Property(m => m.ErpArticleId).HasMaxLength(50);

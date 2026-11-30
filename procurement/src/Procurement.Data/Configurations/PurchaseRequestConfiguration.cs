@@ -9,7 +9,7 @@ namespace Procurement.Data.Configurations
     {
         public PurchaseRequestConfiguration()
         {
-            ToTable("Procurement_PurchaseRequest");
+            ToTable("UniPro_Procurement_PurchaseRequest");
             HasKey(pr => pr.Id);
 
             Property(pr => pr.ErpRequestNumber).HasMaxLength(50);
@@ -33,7 +33,7 @@ namespace Procurement.Data.Configurations
     {
         public PurchaseRequestLineConfiguration()
         {
-            ToTable("Procurement_PurchaseRequestLine");
+            ToTable("UniPro_Procurement_PurchaseRequestLine");
             HasKey(l => l.Id);
 
             Property(l => l.ErpArticleId).HasMaxLength(50);

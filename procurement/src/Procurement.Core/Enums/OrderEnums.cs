@@ -32,7 +32,7 @@ namespace Procurement.Core.Enums
 
     /// <summary>
     /// How a PO reaches the supplier after it was created in MAX (30 nov 2026, Leen approved the
-    /// outline "Opzet: bestelmethode per leverancier"). Stored as int on Procurement_Supplier.
+    /// outline "Opzet: bestelmethode per leverancier"). Stored as int on UniPro_Procurement_Supplier.
     /// </summary>
     public enum OrderMethod
     {

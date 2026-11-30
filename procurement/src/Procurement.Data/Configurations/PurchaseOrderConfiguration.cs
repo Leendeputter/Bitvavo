@@ -9,7 +9,7 @@ namespace Procurement.Data.Configurations
     {
         public PurchaseOrderConfiguration()
         {
-            ToTable("Procurement_PurchaseOrder");
+            ToTable("UniPro_Procurement_PurchaseOrder");
             HasKey(po => po.Id);
 
             // Every query filters by CompanyId (spec §15, same reasoning as PurchaseRequest).
@@ -43,7 +43,7 @@ namespace Procurement.Data.Configurations
     {
         public PurchaseOrderLineConfiguration()
         {
-            ToTable("Procurement_PurchaseOrderLine");
+            ToTable("UniPro_Procurement_PurchaseOrderLine");
             HasKey(l => l.Id);
 
             Property(l => l.SupplierPartNumber).HasMaxLength(100);
@@ -61,7 +61,7 @@ namespace Procurement.Data.Configurations
     {
         public PurchaseOrderDeliveryConfiguration()
         {
-            ToTable("Procurement_PurchaseOrderDelivery");
+            ToTable("UniPro_Procurement_PurchaseOrderDelivery");
             HasKey(d => d.Id);
 
             Property(d => d.TrackingNumber).HasMaxLength(100);

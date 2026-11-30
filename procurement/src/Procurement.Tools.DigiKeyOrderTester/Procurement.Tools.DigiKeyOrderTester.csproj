@@ -4,7 +4,7 @@
     Standalone console tool, deliberately outside MainForm/ProcurementEngine, for placing one real
     order against DigiKey's Ordering v3 sandbox without writing a PO into MAX — there is no MAX test
     environment to isolate that side effect into (oct-2026, see README's Status section). Reads the
-    already-authorized DIGIKEY supplier row directly (read-only access to Procurement_Supplier only,
+    already-authorized DIGIKEY supplier row directly (read-only access to UniPro_Procurement_Supplier only,
     never touches any MAX table) and calls DigiKeyAdapter.CreateOrderAsync exactly like the real app
     would. Never referenced by Procurement.UI/Engine — run manually, by hand, once in a while.
   -->

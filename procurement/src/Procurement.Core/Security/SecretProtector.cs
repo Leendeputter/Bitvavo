@@ -6,19 +6,19 @@ namespace Procurement.Core.Security
 {
     /// <summary>
     /// Only what's left of Procurement's old encryption: reading the pre-13-nov-2026
-    /// Procurement_Supplier.*Encrypted columns (encrypted with PROCUREMENT_SECRET_KEY) once, for
+    /// UniPro_Procurement_Supplier.*Encrypted columns (encrypted with PROCUREMENT_SECRET_KEY) once, for
     /// LegacySupplierCredentialMigration. Since 18 nov 2026 SharedSecrets stores values as plain text
     /// in [Value] (same as UniPro, which removed its SecretProtector and UNIPRO_SECRET_KEY that day),
     /// so nothing is encrypted anymore.
     /// </summary>
     public static class SecretProtector
     {
-        /// <summary>Procurement's pre-13-nov-2026 key — only for reading old Procurement_Supplier.*Encrypted values once.</summary>
+        /// <summary>Procurement's pre-13-nov-2026 key — only for reading old UniPro_Procurement_Supplier.*Encrypted values once.</summary>
         private const string LegacyKeyEnvironmentVariable = "PROCUREMENT_SECRET_KEY";
 
         /// <summary>
         /// Decrypts a value encrypted with Procurement's old PROCUREMENT_SECRET_KEY (the
-        /// Procurement_Supplier.*Encrypted columns). Only used by the one-time migration into
+        /// UniPro_Procurement_Supplier.*Encrypted columns). Only used by the one-time migration into
         /// SharedSecrets; returns null if that variable isn't set anymore, so the migration can
         /// skip instead of crash.
         /// </summary>

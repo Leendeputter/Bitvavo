@@ -177,8 +177,8 @@ namespace Procurement.Data.Repositories
                     parameters.Add(new SqlParameter($"@s{i}", System.Data.SqlDbType.NVarChar, 10) { Value = (object)request.MaxOrderStatus ?? DBNull.Value });
                     parameters.Add(new SqlParameter($"@q{i}", (object)line?.RequestedQuantity ?? DBNull.Value));
                 }
-                sql.Append("UPDATE pr SET RequiredDate = t.Due, MaxOrderStatus = t.St FROM dbo.Procurement_PurchaseRequest pr JOIN @t t ON t.Id = pr.Id;\n");
-                sql.Append("UPDATE l SET RequiredDate = t.Due, RequestedQuantity = t.Qty FROM dbo.Procurement_PurchaseRequestLine l JOIN @t t ON t.LineId = l.Id;");
+                sql.Append("UPDATE pr SET RequiredDate = t.Due, MaxOrderStatus = t.St FROM dbo.UniPro_Procurement_PurchaseRequest pr JOIN @t t ON t.Id = pr.Id;\n");
+                sql.Append("UPDATE l SET RequiredDate = t.Due, RequestedQuantity = t.Qty FROM dbo.UniPro_Procurement_PurchaseRequestLine l JOIN @t t ON t.LineId = l.Id;");
                 await _context.Database.ExecuteSqlCommandAsync(sql.ToString(), parameters.ToArray());
 
                 foreach (var request in batch)

@@ -207,7 +207,7 @@ namespace Procurement.Services
             // fresh access token — without persisting that, the rotated value would only live for
             // this process's lifetime, and the next run would fail to refresh with the (by then
             // revoked) token still in the database. Now written to SharedSecrets (whose permission
-            // script grants the app's SQL login db_datawriter — the old Procurement_Supplier write
+            // script grants the app's SQL login db_datawriter — the old UniPro_Procurement_Supplier write
             // sometimes lacked UPDATE rights). Swallowed on failure: that just means "Authorize
             // Ordering..." needs to be run again next time, not a crash worth blocking on.
             digiKeyHttpClientWrapper.OnRefreshTokenRotated = newRefreshToken =>

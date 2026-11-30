@@ -100,9 +100,13 @@ namespace Procurement.Web.Controllers
             var message = exception.GetBaseException().Message;
             // The web has no schema check at start-up like the desktop's Program.cs (20 nov 2026: Leen got
             // "Invalid column name 'BundleKey'" in the web on a database the desktop never upgraded).
-            if (message.StartsWith("Invalid column name", StringComparison.Ordinal) || message.StartsWith("Invalid object name 'dbo.Procurement_", StringComparison.Ordinal))
+            if (message.StartsWith("Invalid column name", StringComparison.Ordinal) || message.StartsWith("Invalid object name 'dbo.UniPro_Procurement_", StringComparison.Ordinal))
+            {
+                if (message.StartsWith("Invalid object name 'dbo.UniPro_Procurement_", StringComparison.Ordinal))
+                    message += " Heten de tabellen nog Procurement_xxx? Draai dan eerst het hernoem-script (procurement-rename-2026-11-30-unipro.sql).";
                 message += " De Procurement-tabellen in deze database zijn nog niet bijgewerkt: start de desktop-app één keer " +
                            "in dezelfde modus (live of test) voor het upgradescript, of draai dat script in SSMS.";
+            }
             return message;
         }
     }

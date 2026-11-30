@@ -32,7 +32,7 @@ namespace Procurement.Erp
     /// (false) — see that class's comment for the still-open questions worth keeping in mind
     /// (AssignPRsToPO as a possibly-better alternative, FixVar/RoundType/IncOrdRev's exact meaning)
     /// while its real-mode behavior is still being verified against a live MAX administration.
-    /// Either way, a local Procurement_PurchaseOrder/
+    /// Either way, a local UniPro_Procurement_PurchaseOrder/
     /// PurchaseOrderLine row always gets created/updated — real mode additionally writes MAX's own
     /// Confirming/Reference/duedate fields once a confirmation comes back from the supplier.
     /// UpdatePurchaseOrderStatusAsync is a relic of the pre-confirmation-flow design (a plain
@@ -58,7 +58,7 @@ namespace Procurement.Erp
         public HashSet<string> IncludedOrderStatuses { get; set; } = new HashSet<string> { "2" };
 
         /// <summary>
-        /// Whether "Order plaatsen" writes to this app's own Procurement_PurchaseOrder table (true)
+        /// Whether "Order plaatsen" writes to this app's own UniPro_Procurement_PurchaseOrder table (true)
         /// or a real MAX PO via MaxPurchaseOrderRepository.AddPODetail (false, the default since oct
         /// 2026 — see MaxPurchaseOrderRepository's class comment for the specific remaining open
         /// questions, e.g. AssignPRsToPO as a possibly-better alternative, FixVar/RoundType/
@@ -423,7 +423,7 @@ namespace Procurement.Erp
 
         /// <summary>
         /// Real-mode PO creation used to delegate to MaxPurchaseOrderRepository alone and stop
-        /// there — which meant no local Procurement_PurchaseOrder/PurchaseOrderLine row ever got
+        /// there — which meant no local UniPro_Procurement_PurchaseOrder/PurchaseOrderLine row ever got
         /// created for a real order, unlike mock mode (_inner does that itself). That's a real bug,
         /// not just an omission: ProcurementEngine.PlaceSupplierPurchaseOrderAsync immediately does
         /// _purchaseOrderRepository.GetByErpPoNumberAsync(erpPoNumber) right after this returns and

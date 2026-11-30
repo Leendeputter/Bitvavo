@@ -10,7 +10,7 @@ namespace Procurement.Data.Secrets
     /// per-user SecretAccess check. No environment-variable overrides anymore (user, 18 nov 2026:
     /// "Enkel de sharedSecrets gebruiken"). New/changed values are entered via Beheer > App Secrets.
     ///
-    /// Replaces the Procurement_Supplier.ClientIdEncrypted/ClientSecretEncrypted/ApiKeyEncrypted/
+    /// Replaces the UniPro_Procurement_Supplier.ClientIdEncrypted/ClientSecretEncrypted/ApiKeyEncrypted/
     /// RefreshTokenEncrypted columns (13 nov 2026). Those columns still exist but are no longer read,
     /// except once by LegacySupplierCredentialMigration.
     /// </summary>

@@ -7,7 +7,7 @@ namespace Procurement.Data.Configurations
     {
         public ProcurementEventConfiguration()
         {
-            ToTable("Procurement_Event");
+            ToTable("UniPro_Procurement_Event");
             HasKey(e => e.Id);
 
             Property(e => e.EntityType).HasMaxLength(50);
@@ -26,7 +26,7 @@ namespace Procurement.Data.Configurations
     {
         public SupplierPreferenceConfiguration()
         {
-            ToTable("Procurement_SupplierPreference");
+            ToTable("UniPro_Procurement_SupplierPreference");
             HasKey(p => p.Id);
             Property(p => p.SupplierCode).HasMaxLength(20).IsRequired();
         }
@@ -36,7 +36,7 @@ namespace Procurement.Data.Configurations
     {
         public PackagingPolicyConfiguration()
         {
-            ToTable("Procurement_PackagingPolicy");
+            ToTable("UniPro_Procurement_PackagingPolicy");
             HasKey(p => p.Id);
             Property(p => p.ComponentCategory).HasMaxLength(100).IsRequired();
             Property(p => p.AllowedPackagingCsv).HasMaxLength(200).HasColumnName("AllowedPackaging");
@@ -50,7 +50,7 @@ namespace Procurement.Data.Configurations
     {
         public AttritionRuleConfiguration()
         {
-            ToTable("Procurement_AttritionRule");
+            ToTable("UniPro_Procurement_AttritionRule");
             HasKey(r => r.Id);
             Property(r => r.AppliesTo).HasMaxLength(100).IsRequired();
             Property(r => r.MinUnitPrice).HasPrecision(18, 4);
@@ -63,7 +63,7 @@ namespace Procurement.Data.Configurations
     {
         public ApprovalPolicyConfiguration()
         {
-            ToTable("Procurement_ApprovalPolicy");
+            ToTable("UniPro_Procurement_ApprovalPolicy");
             HasKey(p => p.Id);
         }
     }

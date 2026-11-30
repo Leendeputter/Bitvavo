@@ -2052,3 +2052,11 @@ in hetzelfde pad onder `Logging.FileName`.
   ophalen mislukt: Farnell API returned 403: Developer Inactive. Ik heb de nieuwe API key voor ordering ingevoerd".
   De ordering-key stond in het secret van de zoek-API. Nieuw App Secret "Farnell Order API Key"; het "api_key"-header
   van de Order API gebruikt die (leeg = de gewone API Key). "Farnell API Key" blijft de Product Search-key.
+- **30 nov 2026 — Tabellen heten nu UniPro_Procurement_xxx.** Leen: "ik wil mijn tabelnamen allemaal hernoemen. Ze
+  heten nu Procurement_xxx. Ik wil ze hernoemen naar UniPro_Procurement_xxx". Alle ToTable-mappings, de SQL in de
+  code, de schemacheck en de upgradescripts gebruiken de nieuwe namen (de databasenaam Procurement_DesignTimeOnly
+  bleef). Migratie: procurement-rename-2026-11-30-unipro.sql (sp_rename van de 18 tabellen plus hun PK/FK/default-
+  constraints en indexen met "Procurement_" in de naam; in een transactie; slaat over wat al hernoemd is en stopt als
+  een tabel onder beide namen bestaat). De desktop herkent een database met de oude namen bij het opstarten en zet
+  dat script dan op het bureaublad, in plaats van een lege nieuwe set tabellen voor te stellen. Het web noemt het
+  script bij "Invalid object name 'dbo.UniPro_Procurement_...'".

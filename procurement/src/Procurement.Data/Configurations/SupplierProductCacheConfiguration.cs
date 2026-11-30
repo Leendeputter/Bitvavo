@@ -7,7 +7,7 @@ namespace Procurement.Data.Configurations
     {
         public SupplierProductCacheConfiguration()
         {
-            ToTable("Procurement_SupplierProduct");
+            ToTable("UniPro_Procurement_SupplierProduct");
             HasKey(p => p.Id);
 
             Property(p => p.SupplierCode).HasMaxLength(20).IsRequired();

@@ -11,7 +11,7 @@ using Procurement.Data.Secrets;
 namespace Procurement.UI.Composition
 {
     /// <summary>
-    /// One-time move of supplier credentials from the old Procurement_Supplier.*Encrypted columns
+    /// One-time move of supplier credentials from the old UniPro_Procurement_Supplier.*Encrypted columns
     /// (encrypted with PROCUREMENT_SECRET_KEY) into SharedSecrets.dbo.AppSecrets (ApplicationName
     /// "Procurement"; plain-text [Value] since 18 nov 2026) — 13 nov 2026, when Procurement switched to
     /// UniPro's way of storing secrets.
@@ -63,7 +63,7 @@ namespace Procurement.UI.Composition
             if (!SecretProtector.IsLegacyKeyAvailable)
             {
                 messages.Add(
-                    $"{pending.Count} supplier-credential(s) staan nog in de oude Procurement_Supplier-kolommen " +
+                    $"{pending.Count} supplier-credential(s) staan nog in de oude UniPro_Procurement_Supplier-kolommen " +
                     $"({string.Join(", ", pending.Select(p => p.SecretName))}), maar PROCUREMENT_SECRET_KEY is niet gezet " +
                     "op deze machine, dus ze konden niet automatisch naar SharedSecrets verhuisd worden. Vul ze opnieuw " +
                     "in via Beheer > App Secrets, of zet PROCUREMENT_SECRET_KEY tijdelijk en start de app opnieuw.");
