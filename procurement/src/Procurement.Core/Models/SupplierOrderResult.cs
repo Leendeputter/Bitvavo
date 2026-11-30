@@ -13,5 +13,8 @@ namespace Procurement.Core.Models
         public DateTime SubmittedAt { get; set; }
         public SupplierErrorCode? ErrorCode { get; set; }
         public string ErrorMessage { get; set; }
+
+        /// <summary>Free text for the audit log, e.g. Farnell's chosen shipping method and its price (30 nov 2026).</summary>
+        public string Note { get; set; }
     }
 }

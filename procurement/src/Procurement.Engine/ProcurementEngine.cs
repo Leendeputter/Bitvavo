@@ -1233,7 +1233,8 @@ namespace Procurement.Engine
             var purchaseOrder = await _purchaseOrderRepository.GetByErpPoNumberAsync(erpPoNumber);
             await _purchaseOrderRepository.ApplySupplierOrderResultAsync(purchaseOrder.Id, result);
             await _auditLogger.LogAsync("PurchaseOrder", result.SupplierOrderNumber ?? erpPoNumber, "SUPPLIER_ORDER_CREATED",
-                "Success", supplierCode, responsePayload: $"Status={result.Status}; OrderTotal={result.OrderTotal} {result.Currency}");
+                "Success", supplierCode, responsePayload: $"Status={result.Status}; OrderTotal={result.OrderTotal} {result.Currency}"
+                    + (string.IsNullOrEmpty(result.Note) ? "" : "; " + result.Note));
 
             // The supplier's order number in MAX's Confirming field (Purchase_Order_Code.CONFRM_16), the
             // same as "Geplaatst" does for a manual order (30 nov 2026, Leen: "Ik krijg alleen geen gegevens

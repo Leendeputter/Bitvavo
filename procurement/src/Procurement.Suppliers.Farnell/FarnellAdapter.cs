@@ -577,8 +577,13 @@ namespace Procurement.Suppliers.Farnell
             var methodsJson = await orderingClient.GetOrderingAsync("order/shipping_methods", jwt).ConfigureAwait(false);
             var methodsResponse = Deserialize<FarnellShippingMethodsResponse>(methodsJson);
             var methods = methodsResponse?.UsableShippingMode ?? new List<FarnellShippingMethodDto>();
-            var chosenMethod = methods.FirstOrDefault(m => string.Equals(m.ShippingPreferredMethod, "true", StringComparison.OrdinalIgnoreCase))
-                ?? methods.FirstOrDefault();
+            // The cheapest method, not Farnell's "preferred" one (30 nov 2026, Leen: "Bij Expresslevering
+            // wordt bijna 15 euro extra gerekend ... Ik wil uiteraard niet voor iedere levering 15 euro
+            // extra betalen"). Equal price: Farnell's preferred first. A price that can't be read goes last.
+            var chosenMethod = ChooseShippingMethod(methods);
+            Trace?.Invoke("Farnell verzendmethoden: " + string.Join("; ", methods.Select(m =>
+                $"{m.ShippingMethodDesc} ({m.ShippingMethodId}) {m.ShippingMethodPrice}{(IsTrue(m.ShippingPreferredMethod) ? " [preferred]" : "")}"))
+                + (chosenMethod == null ? "" : $" -> gekozen: {chosenMethod.ShippingMethodDesc} {chosenMethod.ShippingMethodPrice}"));
             if (chosenMethod == null)
             {
                 throw new SupplierException(Code, SupplierErrorCode.UnknownError,
@@ -590,7 +595,8 @@ namespace Procurement.Suppliers.Farnell
 
             var reviewJson = await orderingClient.GetOrderingAsync("order/order_review", jwt).ConfigureAwait(false);
             var review = Deserialize<FarnellOrderReviewResponse>(reviewJson);
-            decimal.TryParse(review?.GrandTotal, out var grandTotal);
+            var grandTotal = ParseMoney(review?.GrandTotal) ?? 0m;
+            var productsTotal = ParseMoney(review?.ProductsTotal);
 
             var submitJson = await orderingClient.PostOrderingAsync("order/order_submit",
                 JsonConvert.SerializeObject(new FarnellOrderSubmitRequest { PoNumberId = request.ErpPoNumber }), jwt)
@@ -609,8 +615,38 @@ namespace Procurement.Suppliers.Farnell
                 Status = PurchaseOrderStatus.Acknowledged,
                 OrderTotal = grandTotal > 0 ? grandTotal : request.Lines.Sum(l => l.Quantity * l.UnitPrice),
                 Currency = request.Currency ?? "EUR",
-                SubmittedAt = DateTime.UtcNow
+                SubmittedAt = DateTime.UtcNow,
+                Note = $"Verzending: {chosenMethod.ShippingMethodDesc} ({chosenMethod.ShippingMethodPrice})"
+                    + (productsTotal.HasValue && grandTotal > 0 ? $"; artikelen {productsTotal.Value:0.00}, totaal {grandTotal:0.00}" : "")
             };
+        }
+
+        private static bool IsTrue(string value) => string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+
+        internal static FarnellShippingMethodDto ChooseShippingMethod(IReadOnlyList<FarnellShippingMethodDto> methods) =>
+            methods
+                .Where(m => !string.IsNullOrEmpty(m.ShippingMethodId))
+                .OrderBy(m => ParseMoney(m.ShippingMethodPrice).HasValue ? 0 : 1)
+                .ThenBy(m => ParseMoney(m.ShippingMethodPrice) ?? decimal.MaxValue)
+                .ThenBy(m => IsTrue(m.ShippingPreferredMethod) ? 0 : 1)
+                .FirstOrDefault();
+
+        /// <summary>"14.95", "14,95", "€ 14.95", "EUR 1,234.50" -> decimal; "Free"/"Gratis" -> 0; else null.</summary>
+        internal static decimal? ParseMoney(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            var t = text.Trim();
+            if (t.IndexOf("free", StringComparison.OrdinalIgnoreCase) >= 0 || t.IndexOf("gratis", StringComparison.OrdinalIgnoreCase) >= 0)
+                return 0m;
+            var digits = new string(t.Where(c => char.IsDigit(c) || c == '.' || c == ',' || c == '-').ToArray());
+            if (digits.Length == 0) return null;
+            var lastDot = digits.LastIndexOf('.');
+            var lastComma = digits.LastIndexOf(',');
+            // The separator that comes last is the decimal one; the other is thousands.
+            if (lastComma > lastDot) digits = digits.Replace(".", "").Replace(',', '.');
+            else digits = digits.Replace(",", "");
+            return decimal.TryParse(digits, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var value)
+                ? value : (decimal?)null;
         }
 
         /// <summary>
