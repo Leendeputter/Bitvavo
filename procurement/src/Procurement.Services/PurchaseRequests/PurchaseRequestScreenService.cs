@@ -126,7 +126,7 @@ namespace Procurement.Services.PurchaseRequests
             var selection = await _services.Engine.GetSelectionForLineAsync(line.Id);
             var problems = await GetLastSourcingProblemsAsync(line.Id);
 
-            return new OfferListResult
+            var result = new OfferListResult
             {
                 LineId = line.Id,
                 Problems = problems,
@@ -156,6 +156,17 @@ namespace Procurement.Services.PurchaseRequests
                     DueDate = o.EstimatedDeliveryDate
                 }).ToList()
             };
+
+            // Colours in the offers grid (30 nov 2026, Leen: "kleuren toevoegen, bv goedkoopste en Verified
+            // oid? En de gene die Medium zijn oranje"): the cheapest offer(s) of the line.
+            var priced = result.Rows.Where(r => r.MatchConfidence != "Rejected" && r.ComparisonCost > 0).ToList();
+            if (priced.Count > 0)
+            {
+                var cheapest = priced.Min(r => r.ComparisonCost);
+                foreach (var row in priced.Where(r => r.ComparisonCost == cheapest))
+                    row.IsCheapest = true;
+            }
+            return result;
         }
 
         /// <summary>

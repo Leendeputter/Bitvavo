@@ -330,7 +330,8 @@
                 } else if (c.type === 'choice') {
                     var choices = (c.options ? c.options(row) : []).slice();
                     if (choices.indexOf(value) < 0) choices.unshift(value);
-                    html.push('<td class="choice', frozen, '"', style, '><select data-choice="', c.key, '">');
+                    var choiceExtra = c.cellClass ? ' ' + (c.cellClass(row) || '') : '';
+                    html.push('<td class="choice', frozen, choiceExtra, '"', style, '><select data-choice="', c.key, '">');
                     choices.forEach(function (choice) {
                         var t = escapeHtml(choice === null || choice === undefined ? '' : String(choice));
                         html.push('<option value="', t, '"', choice === value ? ' selected' : '', '>', t, '</option>');
@@ -338,7 +339,8 @@
                     html.push('</select></td>');
                 } else {
                     var text = escapeHtml(this.cellText(c, value));
-                    var cls = (['quantity', 'integer', 'money'].indexOf(c.type) >= 0 ? 'num' : '') + (c.editable ? ' editable' : '') + frozen;
+                    var cls = (['quantity', 'integer', 'money'].indexOf(c.type) >= 0 ? 'num' : '') + (c.editable ? ' editable' : '') + frozen
+                        + (c.cellClass ? ' ' + (c.cellClass(row) || '') : '');
                     html.push('<td class="', cls, '"', style, ' title="', text, '"', c.editable ? ' data-edit="' + c.key + '"' : '', '>', text, '</td>');
                 }
             }

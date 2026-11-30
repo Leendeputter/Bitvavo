@@ -28,5 +28,8 @@ namespace Procurement.Services.PurchaseRequests
         public int LeadTimeDays { get; set; }
         public int AvailableQuantity { get; set; }
         public DateTime DueDate { get; set; }
+
+        /// <summary>Lowest comparison cost of this line's offers, Rejected left out (30 nov 2026): shown green.</summary>
+        public bool IsCheapest { get; set; }
     }
 }

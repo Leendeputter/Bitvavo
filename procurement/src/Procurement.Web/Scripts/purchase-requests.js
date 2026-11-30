@@ -48,7 +48,8 @@
         { key: 'SupplierPartNumber', header: 'Supplier Part Number', width: 225 },
         // A dropdown (30 nov 2026, Leen: "Is het niet makkelijker om van de kolom Match een dropdown te maken?"):
         // Verified keeps this code for the article, Rejected never picks it again. Saved at once; no re-sourcing.
-        { key: 'MatchConfidence', header: 'Match', width: 90, type: 'choice', options: function () { return ['Verified', 'Rejected']; } },
+        { key: 'MatchConfidence', header: 'Match', width: 90, type: 'choice', options: function () { return ['Verified', 'Rejected']; },
+          cellClass: function (row) { return matchClass(row.MatchConfidence); } },
         { key: 'OfferedQuantity', header: 'Quantity', width: 85, type: 'integer', editable: true },
         { key: 'AttritionQuantity', header: 'Extra uitval', width: 85, type: 'integer' },
         { key: 'SurplusQuantity', header: 'Overschot', width: 75, type: 'integer' },
@@ -65,10 +66,20 @@
         { key: 'DueDate', header: 'Due Date', width: 85, type: 'date' }
     ];
 
+    // Match: Exact/Verified green, High plain, Medium orange, Low/Unknown red (30 nov 2026).
+    function matchClass(match) {
+        if (match === 'Exact' || match === 'Verified') return 'match-good';
+        if (match === 'Medium') return 'match-medium';
+        if (match === 'Low' || match === 'Unknown') return 'match-low';
+        return '';
+    }
+
     var offersGrid = new P.Grid(document.getElementById('grid_offers'), {
         id: 'offers',
         columns: offerColumns,
         emptyText: 'Geen offers voor deze aanvraag.',
+        // Colours (30 nov 2026, Leen): cheapest offer of the line green, rejected codes grey; Match below.
+        rowClass: function (row) { return row.MatchConfidence === 'Rejected' ? 'offer-rejected' : row.IsCheapest ? 'offer-cheapest' : ''; },
         onCheck: function (row, checked) {
             if (currentLineId === null) return;
             status.run(checked ? 'Offer kiezen...' : 'Keuze ongedaan maken...', function () {

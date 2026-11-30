@@ -2113,3 +2113,8 @@ in hetzelfde pad onder `Logging.FileName`.
   "OP " bij elke andere datum, ook een eerdere (Farnell verzendt vandaag, MAX had 23-08-2027). Nu: "OP " alleen als de
   bevestigde datum later is dan CURDUE_10 (of de regel al OP was en de datum toen al verzet is); eerder of gelijk is
   "O ". CURDUE_10 wordt nog steeds op de bevestigde datum gezet.
+- **30 nov 2026 — Kleuren in het offers-grid.** Leen: "Is het mogelijk om in het grid van de offers wat kleuren toe te
+  voegen, bv goedkoopste en Verified oid? En de gene die Medium zijn oranje ofzo?" Web en desktop: de goedkoopste
+  offer van de regel (laagste vergelijkingskosten, Rejected niet meegeteld; OfferRow.IsCheapest) lichtgroen met
+  vetgedrukte getallen; een afgewezen code grijs. De Match-cel: Exact/Verified groen, High zonder kleur, Medium
+  oranje, Low/Unknown rood.

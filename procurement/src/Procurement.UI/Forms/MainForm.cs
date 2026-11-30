@@ -62,6 +62,8 @@ namespace Procurement.UI.Forms
 
             // Quantity on an offer is editable (18 nov 2026); accept "25.000" as well as "25000".
             dgv_offers.CellParsing += OffersGrid_CellParsing;
+            // Colours (30 nov 2026, Leen): cheapest offer green, rejected grey, Match green/orange/red.
+            dgv_offers.CellFormatting += OffersGrid_CellFormatting;
 
             // ShellForm carries "Component Procurement" with company/user; this MDI child just gets its screen name.
             Text = "Purchase Requests" + (_composition.Session.TestMode ? " – TEST MODE" : string.Empty);
@@ -114,6 +116,34 @@ namespace Procurement.UI.Forms
         private async void chk_displayFilter_CheckedChanged(object sender, EventArgs e) => await ReloadWithCurrentStatusFilterAsync();
 
         // Standard WinForms trick for a checkbox column: commit on click, so CellValueChanged fires right away.
+        private static readonly System.Drawing.Color CheapestBack = System.Drawing.Color.FromArgb(214, 245, 214);
+        private static readonly System.Drawing.Color MatchGoodBack = System.Drawing.Color.FromArgb(170, 225, 170);
+        private static readonly System.Drawing.Color MatchMediumBack = System.Drawing.Color.FromArgb(255, 200, 120);
+        private static readonly System.Drawing.Color MatchLowBack = System.Drawing.Color.FromArgb(250, 170, 160);
+
+        private void OffersGrid_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            if (!(dgv_offers.Rows[e.RowIndex].DataBoundItem is OfferRow offer)) return;
+
+            if (offer.MatchConfidence == "Rejected")
+                e.CellStyle.ForeColor = System.Drawing.Color.Gray;
+            else if (offer.IsCheapest)
+                e.CellStyle.BackColor = CheapestBack;
+
+            if (dgv_offers.Columns[e.ColumnIndex].Name == "MatchConfidence")
+            {
+                switch (offer.MatchConfidence)
+                {
+                    case "Exact":
+                    case "Verified": e.CellStyle.BackColor = MatchGoodBack; break;
+                    case "Medium": e.CellStyle.BackColor = MatchMediumBack; break;
+                    case "Low":
+                    case "Unknown": e.CellStyle.BackColor = MatchLowBack; break;
+                }
+            }
+        }
+
         private void dgv_offers_CurrentCellDirtyStateChanged(object sender, EventArgs e)
         {
             // Only the checkbox commits immediately; the quantity cell commits when editing ends.
@@ -378,6 +408,8 @@ namespace Procurement.UI.Forms
 
             if (dgv_offers.Columns["Id"] != null)
                 dgv_offers.Columns["Id"].Visible = false;
+            if (dgv_offers.Columns["IsCheapest"] != null)
+                dgv_offers.Columns["IsCheapest"].Visible = false;
             SetHeaderText(dgv_offers, "SupplierCode", "Supplier");
             SetHeaderText(dgv_offers, "SupplierPartNumber", "Supplier Part Number");
             SetHeaderText(dgv_offers, "MatchConfidence", "Match");

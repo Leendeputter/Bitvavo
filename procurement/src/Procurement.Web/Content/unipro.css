@@ -124,6 +124,14 @@ label.check { cursor: pointer; }
 .comment-row input[type=text] { flex: 1; max-width: 600px; }
 .grid-single { height: 60vh; min-height: 200px; }
 .grid tbody tr.deviates.selected { background: rgb(214, 130, 40); color: #fff; }
+/* Offers grid colours (30 nov 2026): cheapest offer, rejected code, match quality. */
+.grid tbody tr.offer-cheapest:not(.selected) { background: rgb(214, 245, 214); }
+.grid tbody tr.offer-cheapest td.num:not(.editable) { font-weight: bold; }
+.grid tbody tr.offer-rejected:not(.selected) { color: rgb(150, 150, 150); }
+.grid tbody td.match-good { background: rgb(170, 225, 170); }
+.grid tbody td.match-medium { background: rgb(255, 200, 120); }
+.grid tbody td.match-low { background: rgb(250, 170, 160); }
+.grid tbody tr.selected td.match-good, .grid tbody tr.selected td.match-medium, .grid tbody tr.selected td.match-low { color: #000; }
 /* Grid draws only the rows in view; spacers keep the scroll height (procurement.js, RowHeight) */
 .grid tbody tr { height: 23px; }
 .grid tbody tr.spacer, .grid tbody tr.spacer:hover { background: #fff; }
