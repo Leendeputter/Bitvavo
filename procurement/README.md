@@ -1965,3 +1965,8 @@ in hetzelfde pad onder `Logging.FileName`.
   operatie searchByPremierFarnellPartNumber / searchByManufacturerPartNumber / searchByKeyword
   (`FarnellHttpClientWrapper.ContractPricingQuery`). Leeg = lijstprijzen zoals voorheen. Niet geverifieerd tegen
   een echte respons.
+- **30 nov 2026 — Rutronik gecontroleerd tegen de API-beschrijving v1.3.** Leen stuurde de officiële beschrijving
+  (nu in `docs/suppliers/rutronik24_api_en_v1.3.pdf`). Endpoints (search, pricerequest, article), de `apikey` in de
+  query en alle veldnamen kloppen met de adapter; er is geen order- of orderstatus-API, dus bestellen blijft
+  ManualProcess. Aangepast: verpakking op het eerste woord ("REEL PAP" werd "Any", nu OriginalReel; BULK → Bulk),
+  en levertijd 0 dagen bij voorraad (leadtime is de standaardtijd van de fabrikant), net als DigiKey en Farnell.

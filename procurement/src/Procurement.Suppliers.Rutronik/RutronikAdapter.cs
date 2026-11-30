@@ -217,7 +217,9 @@ namespace Procurement.Suppliers.Rutronik
         {
             // "leadtime" is documented as "standard delivery time in weeks" — converted to days
             // for SupplierAvailability.LeadTimeDays, same unit every other adapter in this app uses.
-            var leadTimeDays = dto.LeadTime * 7;
+            // In stock counts as 0 days, as with DigiKey and Farnell (30 nov 2026): "leadtime" is the
+            // manufacturer's standard time, which only matters when Rutronik has nothing on stock.
+            var leadTimeDays = dto.Stock > 0 ? 0 : dto.LeadTime * 7;
             return new SupplierAvailability
             {
                 SupplierPartNumber = dto.Sku,
@@ -276,13 +278,14 @@ namespace Procurement.Suppliers.Rutronik
         private static PackagingType MapPackagingType(string packaging)
         {
             if (string.IsNullOrWhiteSpace(packaging)) return PackagingType.Any;
-            switch (packaging.Trim().ToUpperInvariant())
-            {
-                case "REEL": return PackagingType.OriginalReel;
-                case "TRAY": return PackagingType.Tray;
-                case "TUBE": return PackagingType.Tube;
-                default: return PackagingType.Any; // e.g. "BULK" — no matching PackagingType value
-            }
+            // By the first word (30 nov 2026, API description v1.3): the Article sample says "REEL PAP"
+            // (paper tape on reel), which the exact match made "Any". BULK has its own type since 18 nov.
+            var value = packaging.Trim().ToUpperInvariant();
+            if (value.StartsWith("REEL")) return PackagingType.OriginalReel;
+            if (value.StartsWith("TRAY")) return PackagingType.Tray;
+            if (value.StartsWith("TUBE")) return PackagingType.Tube;
+            if (value.StartsWith("BULK")) return PackagingType.Bulk;
+            return PackagingType.Any;
         }
 
         public Task<SupplierOrderResult> CreateOrderAsync(SupplierOrderRequest request, string idempotencyKey)
