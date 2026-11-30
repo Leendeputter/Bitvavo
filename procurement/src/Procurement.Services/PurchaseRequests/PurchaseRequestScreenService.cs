@@ -318,10 +318,12 @@ namespace Procurement.Services.PurchaseRequests
             await ChangeQuantityAsync(lineId, newTotalQuantity);
             var offers = await _services.Engine.GetOffersForLineAsync(lineId);
             var need = offers.Select(o => o.BundleNeededQuantity).DefaultIfEmpty(0).Max();
+            if (need == 0) need = offers.Select(o => o.RequestedQuantity).DefaultIfEmpty(0).Max();
+            // Lower than the need drops the extra for attrition (30 nov 2026), but never below the requested total.
             if (need > newTotalQuantity)
-                return ($"Opnieuw gesourced voor {need:N0} stuks (de behoefte).",
-                    $"{newTotalQuantity:N0} is minder dan de behoefte van {need:N0} stuks (aanvragen samen, inclusief extra voor uitval). " +
-                    $"Er wordt nooit minder dan de behoefte besteld, dus de offers zijn voor {need:N0} stuks.");
+                return ($"Opnieuw gesourced voor {need:N0} stuks (de aanvraag).",
+                    $"{newTotalQuantity:N0} is minder dan de aanvraag van {need:N0} stuks (aanvragen samen). " +
+                    $"Er wordt nooit minder dan aangevraagd besteld; de extra voor uitval is weggelaten, dus de offers zijn voor {need:N0} stuks.");
             var offered = offers.Select(o => o.OfferedQuantity).Distinct().OrderBy(q => q).ToList();
             var rounded = offered.Count > 0 && offered.All(q => q > newTotalQuantity);
             var status = $"Opnieuw gesourced voor {newTotalQuantity:N0} stuks.";

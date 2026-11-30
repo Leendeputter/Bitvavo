@@ -2121,3 +2121,8 @@ in hetzelfde pad onder `Logging.FileName`.
   Daarna (Leen: "bij sourcen nog even uitschakelen dat standaard de bovenste rij van de offers wordt geselecteerd"):
   in het offers-grid is na het laden geen rij meer blauw geselecteerd (web: Grid-optie selectFirst: false;
   desktop: ClearSelection); klikken selecteert nog wel.
+- **30 nov 2026 — Aantal lager dan de behoefte: extra voor uitval vervalt.** Leen: "ik wil ook in sourcing de
+  aantallen lager kunnen zetten dan wat er in het request staat. Reden: als mijn request een vpe is dan is er vaak al
+  rekening gehouden met uitval." Een getypt aantal onder aanvraag + uitval wordt nu gebruikt: de extra voor uitval
+  krimpt tot het verschil (per regel, op volgorde) of verdwijnt; nooit onder het aangevraagde totaal (dan wordt het
+  aangevraagde totaal gebruikt, met een melding). Een gewone (her)sourcing rekent de uitval weer zoals ingesteld.

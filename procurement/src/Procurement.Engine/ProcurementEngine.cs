@@ -461,14 +461,33 @@ namespace Procurement.Engine
             var attritionPerLine = group.ToDictionary(l => l.Id, l => AttritionCalculator.CalculateExtra(l.RequestedQuantity, attritionRule));
             var totalRequested = group.Sum(l => l.RequestedQuantity);
             var totalAttrition = attritionPerLine.Values.Sum();
+            var attritionByRule = totalAttrition;
 
             // A quantity the user typed on an offer (18 nov 2026: "Wat nu als ik besluit om er 25000
-            // stuks te willen bestellen"): the total to source for, never below the actual need. The
-            // extra counts as planned, not as surplus.
-            var neededTotal = Math.Max(totalRequested + totalAttrition, totalQuantityOverride ?? 0);
+            // stuks te willen bestellen"): the total to source for. Above the need, the extra counts as
+            // planned, not as surplus. Below it (30 nov 2026, Leen: "als mijn request een vpe is dan is er
+            // vaak al rekening gehouden met uitval. Dan wil ik ook niet nog eens een extra vpe moeten
+            // bestellen"), the extra for attrition shrinks or goes away; never below the requested total.
+            int neededTotal;
+            if (totalQuantityOverride.HasValue && totalQuantityOverride.Value < totalRequested + totalAttrition)
+            {
+                neededTotal = Math.Max(totalRequested, totalQuantityOverride.Value);
+                var remaining = neededTotal - totalRequested;
+                foreach (var member in group)
+                {
+                    var keep = Math.Min(attritionPerLine[member.Id], remaining);
+                    attritionPerLine[member.Id] = keep;
+                    remaining -= keep;
+                }
+                totalAttrition = attritionPerLine.Values.Sum();
+            }
+            else
+            {
+                neededTotal = Math.Max(totalRequested + totalAttrition, totalQuantityOverride ?? 0);
+            }
             if (totalQuantityOverride.HasValue)
                 await _auditLogger.LogAsync("PurchaseRequestLine", line.Id.ToString(), "QUANTITY_OVERRIDE", "Success",
-                    responsePayload: $"Requested={totalQuantityOverride}; Need={totalRequested + totalAttrition}; Used={neededTotal}");
+                    responsePayload: $"Requested={totalQuantityOverride}; Need={totalRequested + attritionByRule}; Used={neededTotal}; Attrition={totalAttrition}");
             await _auditLogger.LogAsync("PurchaseRequestLine", line.Id.ToString(), "PACKAGING_POLICY_RESOLVED", "Success",
                 responsePayload: $"Type={classification?.ComponentType ?? "-"}; Category={classification?.Category ?? "-"}; " +
                                  $"Policy={packagingPolicy?.ComponentCategory ?? "-"}; MaxUnitCost={maxUnitCost?.ToString() ?? "-"}; " +
