@@ -2078,3 +2078,8 @@ in hetzelfde pad onder `Logging.FileName`.
   om de vorm waarin het terug moet. Bij die fout probeert de wrapper eenmalig de andere vorm ("Bearer <jwt>" of
   het kale token) en daarna eenmalig een nieuw token; de vorm die werkt blijft hangen. Lukt het nog niet, dan staat
   in de fout de stap plus iat/exp van het token naast de klok van de server (geen geheimen).
+- **30 nov 2026 — Farnell: afleveradressen pas met iets in het winkelwagentje.** Leen: "GET order/shipping_address
+  returned 404: ERR_MASHERY_NO_ORDER ... Uw winkelwagen is momenteel leeg". Het ophalen van de adressen (voor de
+  keuze, vóór er iets in MAX komt) zet nu eerst de Farnell-regels van de selectie in het winkelwagentje (zelfde
+  bundeling als de order, ProcurementEngine.PreviewOrderLinesAsync), haalt de adressen op en leegt het wagentje
+  daarna weer. De order zelf begint zoals voorheen met een leeg wagentje.

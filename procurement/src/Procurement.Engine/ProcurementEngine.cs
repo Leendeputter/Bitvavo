@@ -1077,6 +1077,26 @@ namespace Procurement.Engine
             return candidates.Select(c => c.Offer.SupplierCode).Distinct().ToList();
         }
 
+        /// <summary>
+        /// The lines one supplier would get for this selection, bundled the same way as the order itself.
+        /// Farnell needs them in its cart before it gives the ship-to addresses (30 nov 2026).
+        /// </summary>
+        public async Task<IReadOnlyList<SupplierOrderRequestLine>> PreviewOrderLinesAsync(IReadOnlyList<int> purchaseRequestIds, string supplierCode)
+        {
+            var items = (await GatherOrderCandidatesAsync(purchaseRequestIds))
+                .Where(c => string.Equals(c.Offer.SupplierCode, supplierCode, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (items.Count == 0) return new List<SupplierOrderRequestLine>();
+            return BuildBundledDraftLines(items)
+                .GroupBy(l => l.SupplierPartNumber)
+                .Select(g => new SupplierOrderRequestLine
+                {
+                    SupplierPartNumber = g.Key,
+                    Quantity = g.Sum(l => l.Quantity),
+                    UnitPrice = g.First().UnitPrice
+                }).ToList();
+        }
+
         private async Task<List<(PurchaseRequestLine Line, SupplierOffer Offer)>> GatherOrderCandidatesAsync(IReadOnlyList<int> purchaseRequestIds)
         {
             var candidates = new List<(PurchaseRequestLine Line, SupplierOffer Offer)>();

@@ -615,7 +615,7 @@ namespace Procurement.UI.Forms
             try
             {
                 var supplierCodes = await _composition.Engine.PreviewSupplierCodesForOrderAsync(requestIds);
-                if (!await EnsureFarnellShipToAddressSelectedAsync(supplierCodes))
+                if (!await EnsureFarnellShipToAddressSelectedAsync(supplierCodes, requestIds))
                 {
                     SetStatus("Geannuleerd — geen orders geplaatst.");
                     return;
@@ -652,14 +652,16 @@ namespace Procurement.UI.Forms
         /// this batch, including any non-Farnell suppliers in the same selection, rather than
         /// partially proceed.
         /// </summary>
-        private async System.Threading.Tasks.Task<bool> EnsureFarnellShipToAddressSelectedAsync(IReadOnlyList<string> supplierCodes)
+        private async System.Threading.Tasks.Task<bool> EnsureFarnellShipToAddressSelectedAsync(IReadOnlyList<string> supplierCodes, IReadOnlyList<int> requestIds)
         {
             if (!supplierCodes.Contains("FARNELL", StringComparer.OrdinalIgnoreCase)) return true;
 
             var farnellAdapter = _composition.Adapters.OfType<FarnellAdapter>().FirstOrDefault();
             if (farnellAdapter == null) return true;
 
-            var addresses = await farnellAdapter.GetAvailableShipToAddressesAsync();
+            // Farnell's cart must hold the lines before it gives addresses (30 nov 2026).
+            var lines = await _composition.Engine.PreviewOrderLinesAsync(requestIds, "FARNELL");
+            var addresses = await farnellAdapter.GetAvailableShipToAddressesAsync(lines);
             if (addresses.Count <= 1)
             {
                 farnellAdapter.SelectedShipToAddressId = addresses.FirstOrDefault()?.AddressId;

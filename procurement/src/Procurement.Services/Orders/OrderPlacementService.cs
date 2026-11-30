@@ -151,7 +151,8 @@ namespace Procurement.Services.Orders
 
             var farnell = FarnellAdapter();
             if (farnell == null) return null;
-            return await farnell.GetAvailableShipToAddressesAsync();
+            var lines = await _services.Engine.PreviewOrderLinesAsync(requestIds, "FARNELL");
+            return await farnell.GetAvailableShipToAddressesAsync(lines);
         }
 
         private FarnellAdapter FarnellAdapter() => _services.Adapters.OfType<FarnellAdapter>().FirstOrDefault();

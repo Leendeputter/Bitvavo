@@ -558,15 +558,7 @@ namespace Procurement.Suppliers.Farnell
 
             await orderingClient.PostOrderingAsync("cart/clear", null, jwt).ConfigureAwait(false);
 
-            var addItemRequest = new FarnellAddCartItemRequest
-            {
-                OrderItem = request.Lines.Select(l => new FarnellCartItemRequest
-                {
-                    Quantity = l.Quantity.ToString(),
-                    Sku = l.SupplierPartNumber
-                }).ToList()
-            };
-            await orderingClient.PostOrderingAsync("cart/addItem", JsonConvert.SerializeObject(addItemRequest), jwt)
+            await orderingClient.PostOrderingAsync("cart/addItem", AddItemJson(request.Lines), jwt)
                 .ConfigureAwait(false);
 
             var addresses = await GetAvailableShipToAddressesViaAsync(orderingClient, jwt).ConfigureAwait(false);
@@ -629,7 +621,7 @@ namespace Procurement.Suppliers.Farnell
         /// callers don't need their own mock/real branch, and MainForm's picker still "works"
         /// (effectively a no-op single choice) against a mock-mode Farnell.
         /// </summary>
-        public async Task<IReadOnlyList<FarnellShipToAddress>> GetAvailableShipToAddressesAsync()
+        public async Task<IReadOnlyList<FarnellShipToAddress>> GetAvailableShipToAddressesAsync(IReadOnlyList<SupplierOrderRequestLine> lines = null)
         {
             if (_options.UseMockData)
             {
@@ -652,8 +644,41 @@ namespace Procurement.Suppliers.Farnell
             }
 
             var jwt = await orderingClient.AuthenticateOrderingAsync(_options.AccountId).ConfigureAwait(false);
-            return await GetAvailableShipToAddressesViaAsync(orderingClient, jwt).ConfigureAwait(false);
+
+            // Farnell only gives the addresses with something in the cart (30 nov 2026, Leen: 404
+            // ERR_MASHERY_NO_ORDER "Uw winkelwagen is momenteel leeg"). So the lines that will be
+            // ordered go in first, and the cart is emptied again afterwards: the order itself starts
+            // with an empty cart anyway (CreateRealOrderAsync). Nothing is in MAX yet at this point.
+            var filled = false;
+            if (lines != null && lines.Count > 0)
+            {
+                await orderingClient.PostOrderingAsync("cart/clear", null, jwt).ConfigureAwait(false);
+                filled = true;
+                await orderingClient.PostOrderingAsync("cart/addItem", AddItemJson(lines), jwt).ConfigureAwait(false);
+            }
+            try
+            {
+                return await GetAvailableShipToAddressesViaAsync(orderingClient, jwt).ConfigureAwait(false);
+            }
+            finally
+            {
+                if (filled)
+                {
+                    try { await orderingClient.PostOrderingAsync("cart/clear", null, jwt).ConfigureAwait(false); }
+                    catch (SupplierException) { /* the next order clears it first anyway */ }
+                }
+            }
         }
+
+        private static string AddItemJson(IEnumerable<SupplierOrderRequestLine> lines) =>
+            JsonConvert.SerializeObject(new FarnellAddCartItemRequest
+            {
+                OrderItem = lines.Select(l => new FarnellCartItemRequest
+                {
+                    Quantity = l.Quantity.ToString(),
+                    Sku = l.SupplierPartNumber
+                }).ToList()
+            });
 
         private async Task<IReadOnlyList<FarnellShipToAddress>> GetAvailableShipToAddressesViaAsync(
             IFarnellOrderingHttpClient orderingClient, string jwt)
