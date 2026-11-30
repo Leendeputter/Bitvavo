@@ -2015,3 +2015,7 @@ in hetzelfde pad onder `Logging.FileName`.
   in offers, Is dat logisch?" (een CR2032-batterij). CutTape was de standaard voor alles wat geen reel was. Farnell:
   alleen CutTape als unitOfMeasure "TAPE" of "REEL" noemt of als hetzelfde artikel ook een (re-)reelcode heeft,
   anders Bulk. TME: zonder reel altijd Bulk (het antwoord zegt niets over tape).
+- **30 nov 2026 — TME: prijs een factor 1000 te hoog.** Leen: "Volgens mij zit je een factor 1000 verkeerd". JValue.ToString()
+  schrijft 0.363 op een Nederlandse Windows als "0,363", en het lezen met InvariantCulture zag de komma als
+  duizendtal: 363. TmeJson zet getallen nu zonder cultuur om; de TME-test draait in nl-NL. Andere leveranciers lezen
+  hun JSON getypeerd en hadden dit niet.

@@ -72,14 +72,14 @@ namespace Procurement.Suppliers.TME.Http
             var token = Get(obj, names);
             if (token == null) return null;
             if (token is JObject nested) return Str(nested, "name", "value", "symbol");
-            return token.Type == JTokenType.Array ? null : token.ToString();
+            return token.Type == JTokenType.Array ? null : Invariant(token);
         }
 
         public static int Int(JObject obj, params string[] names)
         {
             var token = Get(obj, names);
             if (token is JObject nested) return Int(nested, "amount", "quantity", "value");
-            return token != null && decimal.TryParse(token.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var value)
+            return token != null && decimal.TryParse(Invariant(token), NumberStyles.Any, CultureInfo.InvariantCulture, out var value)
                 ? (int)value
                 : 0;
         }
@@ -88,7 +88,7 @@ namespace Procurement.Suppliers.TME.Http
         {
             var token = Get(obj, names);
             if (token is JObject nested) return Dec(nested, "value", "price", "amount");
-            return token != null && decimal.TryParse(token.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var value)
+            return token != null && decimal.TryParse(Invariant(token), NumberStyles.Any, CultureInfo.InvariantCulture, out var value)
                 ? value
                 : 0m;
         }
@@ -99,6 +99,16 @@ namespace Procurement.Suppliers.TME.Http
             if (token is JArray array) return array.Select(t => t is JObject o ? Str(o, "name", "status", "value") : t.ToString()).Where(s => s != null).ToList();
             return Array.Empty<string>();
         }
+
+        /// <summary>
+        /// A value as text without the current culture: JValue.ToString() writes 0.363 as "0,363" on
+        /// a Dutch Windows, which the invariant parse then read as 363 (30 nov 2026, Leen: "Volgens mij
+        /// zit je een factor 1000 verkeerd").
+        /// </summary>
+        private static string Invariant(JToken token) =>
+            token is JValue value && value.Value is IFormattable formattable
+                ? formattable.ToString(null, CultureInfo.InvariantCulture)
+                : token.ToString();
 
         private static string Normalize(string name) => name.Replace("_", string.Empty).ToLowerInvariant();
     }

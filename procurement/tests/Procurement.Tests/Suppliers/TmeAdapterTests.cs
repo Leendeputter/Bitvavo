@@ -100,7 +100,18 @@ namespace Procurement.Tests.Suppliers
             var http = new FakeTmeHttp();
             var adapter = new TmeAdapter(new TmeOptions { UseMockData = false }, http);
 
-            var option = Assert.Single(await adapter.GetPackagingOptionsAsync("bat-cr2032/VA", 20));
+            // On a Dutch Windows 0.363 was read as 363 (30 nov 2026).
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("nl-NL");
+            SupplierPackagingOption option;
+            try
+            {
+                option = Assert.Single(await adapter.GetPackagingOptionsAsync("bat-cr2032/VA", 20));
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = culture;
+            }
 
             Assert.Contains("BAT-CR2032%2FVA", http.LastUrl);
             Assert.Equal(39239, option.AvailableQuantity);
