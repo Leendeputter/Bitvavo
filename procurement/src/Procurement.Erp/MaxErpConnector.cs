@@ -276,28 +276,41 @@ namespace Procurement.Erp
             }
             QueryLog.Info("Afstemmen: {0} aanvragen buiten het filter opgezocht in MAX ({1} ms)", toLookUp.Count, clock.ElapsedMilliseconds);
 
+            // Only rows whose MAX values really changed are written, in a few batched statements, and
+            // the deletions in one go (30 nov 2026, Leen: Query took 60 s, 54.7 s of it here).
+            var changed = new List<PurchaseRequest>();
+            var deleted = new List<PurchaseRequest>();
             foreach (var request in candidates)
             {
                 if (liveOrders.TryGetValue(request.ErpRequestNumber, out var liveOrder))
                 {
-                    request.RequiredDate = liveOrder.DueDate;
-                    request.MaxOrderStatus = Truncate(liveOrder.Status, 10);
+                    var status = Truncate(liveOrder.Status, 10);
                     var line = request.Lines.FirstOrDefault();
+                    var differs = request.RequiredDate != liveOrder.DueDate
+                        || !string.Equals(request.MaxOrderStatus, status, StringComparison.Ordinal)
+                        || (line != null && (line.RequestedQuantity != liveOrder.CurrentQty || line.RequiredDate != liveOrder.DueDate));
+                    if (!differs) continue;
+
+                    request.RequiredDate = liveOrder.DueDate;
+                    request.MaxOrderStatus = status;
                     if (line != null)
                     {
                         line.RequestedQuantity = liveOrder.CurrentQty;
                         line.RequiredDate = liveOrder.DueDate;
                     }
+                    changed.Add(request);
                     continue;
                 }
 
                 await _auditLogger.LogAsync("PurchaseRequest", request.Id.ToString(), "PURCHASE_REQUEST_DELETED_IN_MAX", "Success",
                     responsePayload: $"ErpRequestNumber={request.ErpRequestNumber}; WorkflowStatus={request.Status}; " +
                         $"ErpArticleId={request.Lines.FirstOrDefault()?.ErpArticleId}");
-                await _purchaseRequestRepository.DeleteAsync(request);
+                deleted.Add(request);
             }
+            QueryLog.Info("Afstemmen: {0} gewijzigd in MAX, {1} niet meer in MAX ({2} ms)", changed.Count, deleted.Count, clock.ElapsedMilliseconds);
 
-            await _purchaseRequestRepository.SaveAsync();
+            await _purchaseRequestRepository.SaveMaxRefreshAsync(changed);
+            await _purchaseRequestRepository.DeleteRangeAsync(deleted);
             QueryLog.Info("Afstemmen: opgeslagen ({0} ms)", clock.ElapsedMilliseconds);
         }
 

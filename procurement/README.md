@@ -1991,3 +1991,9 @@ in hetzelfde pad onder `Logging.FileName`.
   services van de gebruiker opbouwen (leveranciers en App Secrets lezen) en MAX's rechtencheck (MGR User Security)
   voor het Beheer-menu. Beide staan nu met hun duur in het log; de rechtencheck stopt na 15 s (Beheer-menu dan
   verborgen), het opbouwen na 60 s met een melding.
+- **30 nov 2026 — Query: afstemmen met MAX in batches.** Leen: "ALs ik purchase request opvraag duurth het hel lang
+  eer de gegeven sverschijnen". Het log: 60 s, waarvan 54,7 s in "Afstemmen: opgeslagen" bij 2042 open aanvragen.
+  Afstemmen schrijft nu alleen aanvragen waarvan Due Date, status of aantal in MAX echt veranderd is, in een paar
+  gebundelde UPDATE-statements (PurchaseRequestRepository.SaveMaxRefreshAsync) in plaats van één UPDATE per rij.
+  Aanvragen die niet meer in MAX staan gaan in één keer weg (DeleteRangeAsync). Nieuwe logregel "Afstemmen: x
+  gewijzigd in MAX, y niet meer in MAX".
