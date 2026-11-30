@@ -14,6 +14,12 @@ namespace Procurement.Core.Entities
         public string VendorId { get; set; }
 
         public bool IsSandbox { get; set; }
+
+        /// <summary>How a PO reaches this supplier after it is in MAX (30 nov 2026): API, webshop or e-mail from MAX.</summary>
+        public OrderMethod OrderMethod { get; set; }
+
+        /// <summary>Webshop page that "Open webshop" opens (method Webshop), e.g. TME's upload page.</summary>
+        public string OrderWebshopUrl { get; set; }
         public bool UseMockData { get; set; }
 
         // LEGACY (until 13 nov 2026): supplier credentials used to be stored here, encrypted with

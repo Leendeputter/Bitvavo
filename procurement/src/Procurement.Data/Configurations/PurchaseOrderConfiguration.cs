@@ -22,6 +22,7 @@ namespace Procurement.Data.Configurations
             Property(po => po.SupplierOrderNumber).HasMaxLength(100);
             Property(po => po.IdempotencyKey).HasMaxLength(100).IsRequired();
             Property(po => po.Currency).HasMaxLength(3);
+            Property(po => po.LastOrderError).HasMaxLength(1000);
 
             HasMany(po => po.Lines)
                 .WithRequired(l => l.PurchaseOrder)

@@ -276,7 +276,13 @@
                 // Refreshed whether it worked or not: a partial batch (some suppliers placed before
                 // one failed) should still show what did go through, as on the desktop.
                 return P.request('POST', url('PlaceOrders'), { requestIds: ids, shipToAddressId: shipToAddressId || null }).then(
-                    function (placed) { return loadLocal().then(function () { status.set(placed.status); }); },
+                    function (placed) {
+                        return loadLocal().then(function () {
+                            status.set(placed.status);
+                            // Which POs still have to be ordered by hand (30 nov 2026).
+                            if (placed.manual > 0) return P.message('Orders geplaatst', placed.message);
+                        });
+                    },
                     function (error) { return loadLocal().then(function () { throw error; }, function () { throw error; }); });
             });
         });

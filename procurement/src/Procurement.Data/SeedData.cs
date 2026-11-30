@@ -113,7 +113,8 @@ namespace Procurement.Data
                     Name = name,
                     VendorId = vendorId,
                     IsSandbox = true,
-                    UseMockData = true
+                    UseMockData = true,
+                    OrderMethod = OrderMethods.DefaultFor(code)
                 };
                 context.Suppliers.Add(supplier);
                 context.SaveChanges();

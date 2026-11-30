@@ -55,6 +55,19 @@ namespace Procurement.UI.Forms
             // renderer can't be set in the Designer, so it's applied here.
             menuStrip1.RenderMode = ToolStripRenderMode.Professional;
             menuStrip1.Renderer = new ToolStripProfessionalRenderer(new ClassicBlueColorTable());
+
+            // "Handmatig te bestellen" (30 nov 2026), right under Purchase Orders.
+            var manualOrders = new ToolStripMenuItem("Handmatig te bestellen...") { Name = "manualOrdersToolStripMenuItem" };
+            manualOrders.Click += (s, e) => ShowManualOrders();
+            activityToolStripMenuItem.DropDownItems.Insert(
+                activityToolStripMenuItem.DropDownItems.IndexOf(purchaseOrdersToolStripMenuItem) + 1, manualOrders);
+        }
+
+        private void ShowManualOrders()
+        {
+            var form = new ManualOrdersForm(new Procurement.Services.Orders.ManualOrdersScreenService(_composition)) { MdiParent = this };
+            form.FormClosed += (s, e) => form.Dispose();
+            form.Show();
         }
 
         // Activity: recurring work to check on. Options: configuration. Beheer: same menu name, item

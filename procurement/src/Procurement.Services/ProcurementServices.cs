@@ -292,6 +292,9 @@ namespace Procurement.Services
                 // Sourcing steps in the log file (19 nov 2026), per user.
                 Trace = text => NLog.LogManager.GetLogger("Procurement.Sourcing").Info("{0}: {1}", Session.UserName, text)
             };
+            // Order method per supplier from Settings (30 nov 2026).
+            Engine.OrderMethodOf = async supplierCode =>
+                (await SupplierRepository.GetByCodeAsync(supplierCode))?.OrderMethod ?? Procurement.Core.Enums.OrderMethods.DefaultFor(supplierCode);
             foreach (var farnell in Adapters.OfType<Procurement.Suppliers.Farnell.FarnellAdapter>())
                 farnell.Trace = Engine.Trace;
             foreach (var tme in Adapters.OfType<TmeAdapter>())

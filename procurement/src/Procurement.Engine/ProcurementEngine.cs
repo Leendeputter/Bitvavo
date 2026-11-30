@@ -1007,6 +1007,12 @@ namespace Procurement.Engine
         /// </summary>
         public IAppLock OrderLock { get; set; }
 
+        /// <summary>
+        /// The supplier's order method from Settings (30 nov 2026), set by ProcurementServices. Null
+        /// (tests) = OrderMethods.DefaultFor.
+        /// </summary>
+        public Func<string, Task<OrderMethod>> OrderMethodOf { get; set; }
+
         private const string PlaceOrdersLockName = "Procurement.PlaceOrders";
         private static readonly TimeSpan PlaceOrdersLockTimeout = TimeSpan.FromSeconds(30);
 
@@ -1018,7 +1024,7 @@ namespace Procurement.Engine
         /// SupplierSelection but isn't on a PO yet, groups those by SupplierCode, and places one
         /// (possibly multi-line, possibly multi-request) PO per group.
         /// </summary>
-        public async Task PlaceOrdersAsync(IReadOnlyList<int> purchaseRequestIds, string user)
+        public async Task<PlaceOrdersResult> PlaceOrdersAsync(IReadOnlyList<int> purchaseRequestIds, string user)
         {
             if (!OrderingEnabled)
                 throw new InvalidOperationException(
@@ -1027,7 +1033,7 @@ namespace Procurement.Engine
             var orderLock = OrderLock == null ? null : await OrderLock.AcquireAsync(PlaceOrdersLockName, PlaceOrdersLockTimeout);
             try
             {
-                await PlaceOrdersCoreAsync(purchaseRequestIds, user);
+                return await PlaceOrdersCoreAsync(purchaseRequestIds, user);
             }
             finally
             {
@@ -1035,25 +1041,27 @@ namespace Procurement.Engine
             }
         }
 
-        private async Task PlaceOrdersCoreAsync(IReadOnlyList<int> purchaseRequestIds, string user)
+        private async Task<PlaceOrdersResult> PlaceOrdersCoreAsync(IReadOnlyList<int> purchaseRequestIds, string user)
         {
+            var result = new PlaceOrdersResult();
             var candidates = await GatherOrderCandidatesAsync(purchaseRequestIds);
 
             if (candidates.Count == 0)
             {
                 await _auditLogger.LogAsync("PurchaseOrder", "-", "PLACE_ORDERS_NOTHING_TO_DO", "Success", userOrSystem: user);
-                return;
+                return result;
             }
 
             foreach (var group in candidates.GroupBy(c => c.Offer.SupplierCode))
             {
-                await PlaceSupplierPurchaseOrderAsync(group.Key, group.ToList(), user);
+                result.Orders.Add(await PlaceSupplierPurchaseOrderAsync(group.Key, group.ToList(), user));
             }
 
             foreach (var requestId in candidates.Select(c => c.Line.PurchaseRequestId).Distinct())
             {
                 await RecomputeRequestStatusAfterOrderPlacementAsync(requestId);
             }
+            return result;
         }
 
         /// <summary>
@@ -1114,7 +1122,7 @@ namespace Procurement.Engine
         }
 
         /// <summary>Spec §6 steps 9-11, now per supplier group instead of per line: ERP PO first (always, for every group), then the supplier-side submission (skipped as a manual process if the adapter doesn't support Ordering), then status reflected back to the ERP.</summary>
-        private async Task PlaceSupplierPurchaseOrderAsync(string supplierCode, List<(PurchaseRequestLine Line, SupplierOffer Offer)> items, string user)
+        private async Task<PlacedOrder> PlaceSupplierPurchaseOrderAsync(string supplierCode, List<(PurchaseRequestLine Line, SupplierOffer Offer)> items, string user)
         {
             var year = DateTime.UtcNow.Year;
             var sequence = await _purchaseOrderRepository.GetNextSequenceForYearAsync(year);
@@ -1142,13 +1150,27 @@ namespace Procurement.Engine
                 throw;
             }
 
+            // Order method per supplier (30 nov 2026, "Opzet: bestelmethode per leverancier"): the PO is
+            // in MAX now (status Created). API: placed automatically; webshop and e-mail, or an API that
+            // fails or doesn't exist: it stays Created and waits on "Handmatig te bestellen".
+            var purchaseOrderId = (await _purchaseOrderRepository.GetByErpPoNumberAsync(erpPoNumber))?.Id ?? 0;
+            var placed = new PlacedOrder { SupplierCode = supplierCode, ErpPoNumber = erpPoNumber };
+            var method = OrderMethodOf != null ? await OrderMethodOf(supplierCode) : OrderMethods.DefaultFor(supplierCode);
+            placed.Method = method;
+
             var adapter = _adapters.FirstOrDefault(a => a.SupplierCode == supplierCode);
-            if (adapter == null || adapter.Capabilities.Ordering != CapabilityStatus.Supported)
+            if (method != OrderMethod.Api || adapter == null || adapter.Capabilities.Ordering != CapabilityStatus.Supported)
             {
-                await _auditLogger.LogAsync("PurchaseOrder", erpPoNumber, "SUPPLIER_ORDER_SKIPPED", "ManualProcess", supplierCode,
-                    error: "Ordering capability niet ondersteund door deze adapter; order moet handmatig geplaatst worden.");
-                return;
+                var reason = method == OrderMethod.Api
+                    ? "Bestelmethode API, maar deze leverancier heeft geen bestel-API; bestel handmatig."
+                    : null;
+                await _purchaseOrderRepository.SetOrderMethodAsync(purchaseOrderId, method, reason);
+                await _auditLogger.LogAsync("PurchaseOrder", erpPoNumber, "SUPPLIER_ORDER_MANUAL", "ManualProcess", supplierCode,
+                    responsePayload: $"OrderMethod={method}", error: reason, userOrSystem: user);
+                placed.Error = reason;
+                return placed;
             }
+            await _purchaseOrderRepository.SetOrderMethodAsync(purchaseOrderId, OrderMethod.Api, null);
 
             var request = new SupplierOrderRequest
             {
@@ -1176,11 +1198,16 @@ namespace Procurement.Engine
             {
                 result = await adapter.CreateOrderAsync(request, idempotencyKey);
             }
-            catch (SupplierException ex)
+            catch (Exception ex)
             {
+                // The PO is in MAX already: it waits on "Handmatig te bestellen" with the reason, and
+                // the other suppliers of this Place Order still go ahead (30 nov 2026).
+                var error = ex is SupplierException se ? $"{se.ErrorCode}: {se.Message}" : ex.GetBaseException().Message;
                 await _auditLogger.LogAsync("PurchaseOrder", erpPoNumber, "SUPPLIER_ORDER_FAILED", "Error",
-                    supplierCode, error: $"{ex.ErrorCode}: {ex.Message}");
-                throw;
+                    supplierCode, error: error, userOrSystem: user);
+                await _purchaseOrderRepository.SetOrderMethodAsync(purchaseOrderId, OrderMethod.Api, "API-order mislukt: " + error);
+                placed.Error = "API-order mislukt: " + error;
+                return placed;
             }
 
             var purchaseOrder = await _purchaseOrderRepository.GetByErpPoNumberAsync(erpPoNumber);
@@ -1189,6 +1216,70 @@ namespace Procurement.Engine
                 "Success", supplierCode, responsePayload: $"Status={result.Status}; OrderTotal={result.OrderTotal} {result.Currency}");
 
             await _erp.UpdatePurchaseOrderStatusAsync(erpPoNumber, result.Status.ToString());
+            placed.PlacedAutomatically = true;
+            placed.SupplierOrderNumber = result.SupplierOrderNumber;
+            return placed;
+        }
+
+        /// <summary>
+        /// "Geplaatst" on "Handmatig te bestellen" (30 nov 2026): Leen ordered on the webshop or e-mailed
+        /// the PO from MAX and types the supplier's order number, and the confirmed delivery date when
+        /// known. The order number goes to MAX (Purchase_Order_Code.CONFRM_16); with a date the PO counts
+        /// as confirmed and the date goes to the MAX lines too, the same way as a confirmation from an
+        /// API (ORDREF_10 "O "/"OP ", CURDUE_10).
+        /// </summary>
+        public async Task MarkPlacedManuallyAsync(int purchaseOrderId, string supplierOrderNumber, DateTime? confirmedDeliveryDate, string user)
+        {
+            if (!OrderingEnabled)
+                throw new InvalidOperationException("Bestellen staat uit (Ordering.Enabled = false). Er is niets naar MAX geschreven.");
+            var number = (supplierOrderNumber ?? string.Empty).Trim();
+            if (number.Length == 0) throw new InvalidOperationException("Vul het ordernummer van de leverancier in.");
+            if (number.Length > 15) throw new InvalidOperationException("Het ordernummer past niet in MAX (maximaal 15 tekens, Purchase_Order_Code.CONFRM_16).");
+
+            var order = await _purchaseOrderRepository.GetByIdAsync(purchaseOrderId)
+                ?? throw new InvalidOperationException("Deze order bestaat niet meer.");
+            if (order.Status != PurchaseOrderStatus.Created)
+                throw new InvalidOperationException($"Order {order.ErpPoNumber} is al {order.Status}.");
+
+            await _purchaseOrderRepository.MarkPlacedAsync(purchaseOrderId, number, confirmedDeliveryDate?.Date);
+            var placed = await _purchaseOrderRepository.GetByIdAsync(purchaseOrderId);
+
+            if (confirmedDeliveryDate.HasValue)
+            {
+                var confirmation = new SupplierOrderStatus
+                {
+                    SupplierOrderNumber = number,
+                    Status = PurchaseOrderStatus.Confirmed,
+                    ConfirmedAt = DateTime.UtcNow,
+                    Lines = placed.Lines
+                        .GroupBy(l => l.SupplierPartNumber)
+                        .Select(g => new SupplierOrderStatusLine
+                        {
+                            SupplierPartNumber = g.Key,
+                            ConfirmedQuantity = g.Sum(l => l.Quantity),
+                            EstimatedShipDate = confirmedDeliveryDate.Value.Date
+                        }).ToList()
+                };
+                await _erp.ApplyOrderConfirmationAsync(placed, confirmation);
+            }
+            else
+            {
+                await _erp.RecordSupplierOrderNumberAsync(placed);
+            }
+
+            await _auditLogger.LogAsync("PurchaseOrder", order.ErpPoNumber, "SUPPLIER_ORDER_PLACED_MANUALLY", "Success", order.SupplierCode,
+                responsePayload: $"SupplierOrderNumber={number}; ConfirmedDeliveryDate={confirmedDeliveryDate:yyyy-MM-dd}", userOrSystem: user);
+        }
+
+        /// <summary>"Annuleren" on "Handmatig te bestellen": not ordered at the supplier. The PO in MAX stays; remove it there.</summary>
+        public async Task CancelManualOrderAsync(int purchaseOrderId, string user)
+        {
+            var order = await _purchaseOrderRepository.GetByIdAsync(purchaseOrderId)
+                ?? throw new InvalidOperationException("Deze order bestaat niet meer.");
+            if (order.Status != PurchaseOrderStatus.Created)
+                throw new InvalidOperationException($"Order {order.ErpPoNumber} is al {order.Status}.");
+            await _purchaseOrderRepository.UpdateStatusAsync(purchaseOrderId, PurchaseOrderStatus.Cancelled);
+            await _auditLogger.LogAsync("PurchaseOrder", order.ErpPoNumber, "SUPPLIER_ORDER_CANCELLED", "Success", order.SupplierCode, userOrSystem: user);
         }
 
         /// <summary>

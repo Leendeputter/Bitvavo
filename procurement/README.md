@@ -2040,3 +2040,11 @@ in hetzelfde pad onder `Logging.FileName`.
   artikel (bv. DKR) bracht ze als verpakkingsvarianten (CT, TR) terug. BuildOffersAsync laat afgewezen codes nu ook
   daar weg (log: "afgewezen variant(en) overgeslagen"). De afgewezen lijst geldt altijd, niet alleen zolang de
   koppeling op Rejected staat; Verified (dropdown of knop) en Change Supplier Part Number halen een code er weer af.
+- **30 nov 2026 — Bestelmethode per leverancier.** Leen: "OK, antwoorden staan er in, ga maar bouwen.
+  Orderingswitch voorlopig nog wel uit laten staan". Elke leverancier heeft een Bestelmethode (Api, Webshop, Email)
+  en een webshop-URL in Settings. Place Order zet de inkooporder altijd eerst in MAX (status Created) en bestelt
+  daarna via de API; bij Webshop/Email, of als de API faalt, komt de order op het nieuwe scherm
+  "Handmatig te bestellen" (web en desktop). Daar: Uploadbestand (TME: "symbool;aantal" per regel), Open webshop,
+  Geplaatst (ordernummer leverancier naar MAX Purchase_Order_Code.CONFRM_16, optioneel met bevestigde leverdatum
+  per regel) en Annuleren. E-mail en PDF versturen we zelf vanuit MAX. Upgrade-script:
+  procurement-upgrade-2026-11-30-bestelmethode.sql (de desktop maakt het ook bij het opstarten).

@@ -621,8 +621,11 @@ namespace Procurement.UI.Forms
                     return;
                 }
 
-                await _composition.Engine.PlaceOrdersAsync(requestIds, _composition.Session.UserName);
-                SetStatus("Order(s) geplaatst.");
+                var result = await _composition.Engine.PlaceOrdersAsync(requestIds, _composition.Session.UserName);
+                SetStatus(result.Summary.Split('\n')[0]);
+                // Which POs still have to be ordered by hand (30 nov 2026).
+                if (result.ManualCount > 0)
+                    MessageBox.Show(this, result.Summary, "Orders geplaatst", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {

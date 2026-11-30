@@ -17,6 +17,9 @@ namespace Procurement.Services.Options
         public string VendorId { get; set; }
         public bool IsSandbox { get; set; }
         public bool UseMockData { get; set; }
+        /// <summary>Api, Webshop or Email (30 nov 2026).</summary>
+        public string OrderMethod { get; set; }
+        public string OrderWebshopUrl { get; set; }
     }
 
     /// <summary>The ordering account and ship-to contact of one supplier (desktop: ShippingDetailsForm). Nothing here is secret.</summary>
@@ -141,7 +144,9 @@ namespace Procurement.Services.Options
                     Name = s.Name,
                     VendorId = s.VendorId,
                     IsSandbox = s.IsSandbox,
-                    UseMockData = s.UseMockData
+                    UseMockData = s.UseMockData,
+                    OrderMethod = s.OrderMethod.ToString(),
+                    OrderWebshopUrl = s.OrderWebshopUrl
                 }).ToList(),
                 SupplierPreferences = preferences.Select(p => new SupplierPreferenceRow
                 {
@@ -189,7 +194,11 @@ namespace Procurement.Services.Options
         public async Task SaveSuppliersAsync(IEnumerable<SupplierSettingsRow> rows)
         {
             foreach (var row in rows ?? Enumerable.Empty<SupplierSettingsRow>())
-                await _services.SupplierRepository.UpdateSettingsAsync(row.Id, Clean(row.VendorId), row.IsSandbox, row.UseMockData);
+            {
+                var method = Enum.TryParse(row.OrderMethod, true, out OrderMethod parsed) ? parsed : OrderMethods.DefaultFor(row.SupplierCode);
+                await _services.SupplierRepository.UpdateSettingsAsync(row.Id, Clean(row.VendorId), row.IsSandbox, row.UseMockData,
+                    method, Clean(row.OrderWebshopUrl));
+            }
         }
 
         public async Task<ShippingDetails> GetShippingDetailsAsync(string supplierCode)

@@ -442,7 +442,8 @@ namespace Procurement.Erp
                 SupplierCode = draft.SupplierCode,
                 Currency = draft.Currency ?? "EUR",
                 IdempotencyKey = draft.IdempotencyKey,
-                Status = PurchaseOrderStatus.Submitted,
+                // In MAX, not yet at the supplier (30 nov 2026): Submitted only once it is placed.
+                Status = PurchaseOrderStatus.Created,
                 OrderTotal = draft.Lines.Sum(l => l.LineTotal),
                 Lines = draft.Lines.Select(l =>
                 {
@@ -493,6 +494,10 @@ namespace Procurement.Erp
             if (refreshed != null)
                 await _maxPurchaseOrderRepository.ApplyConfirmationAsync(refreshed, supplierStatus);
         }
+
+        public Task RecordSupplierOrderNumberAsync(PurchaseOrder order) => UseMockPurchaseOrders
+            ? Task.CompletedTask
+            : _maxPurchaseOrderRepository.RecordSupplierOrderNumberAsync(order);
 
         private static string Truncate(string value, int maxLength) =>
             string.IsNullOrEmpty(value) || value.Length <= maxLength ? value : value.Substring(0, maxLength);

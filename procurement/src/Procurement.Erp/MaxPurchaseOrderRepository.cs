@@ -406,6 +406,28 @@ namespace Procurement.Erp
             }
         }
 
+        /// <summary>
+        /// Only CONFRM_16 (the supplier's order number) of a PO placed by hand (30 nov 2026), via the
+        /// same ChangePOHeading as a confirmation; the lines are left alone until a confirmation comes.
+        /// </summary>
+        public async Task RecordSupplierOrderNumberAsync(PurchaseOrder order)
+        {
+            if (order == null) throw new ArgumentNullException(nameof(order));
+            if (string.IsNullOrEmpty(order.ErpPoNumber) || string.IsNullOrEmpty(order.SupplierOrderNumber)) return;
+
+            using (var primary = new SqlConnection(_session.PrimaryConnectionString))
+            using (var admin = new SqlConnection(_session.AdminConnectionString))
+            {
+                primary.Open();
+                admin.Open();
+                var log = MyLogManager.Create(_session.LogFile, _session.LogPath, true).GetCurrentClassLogger();
+                using (var maxOrderModule = new MaxOrderModule(primary, admin, _session.CompanyId, log, _session.LicensePath, _session.UserName))
+                {
+                    await ApplyHeaderConfirmationAsync(admin, maxOrderModule, order, log);
+                }
+            }
+        }
+
         private static async Task ApplyHeaderConfirmationAsync(SqlConnection admin, MaxOrderModule maxOrderModule, PurchaseOrder order, NLog.Logger log)
         {
             if (string.IsNullOrEmpty(order.SupplierOrderNumber)) return;

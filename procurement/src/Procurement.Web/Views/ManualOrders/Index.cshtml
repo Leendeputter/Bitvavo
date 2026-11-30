@@ -1,0 +1,21 @@
+@{
+    ViewBag.Title = "Handmatig te bestellen";
+}
+<div class="toolbar">
+    <button type="button" id="bt_refresh">Refresh</button>
+    <button type="button" id="bt_upload">Uploadbestand</button>
+    <button type="button" id="bt_webshop">Open webshop</button>
+    <button type="button" id="bt_placed">Geplaatst...</button>
+    <button type="button" id="bt_cancel">Annuleren...</button>
+</div>
+@if (ViewBag.OrderingEnabled != true)
+{
+    <div class="problems">Bestellen staat uit (Ordering.Enabled = false): er komen geen nieuwe orders bij en "Geplaatst" schrijft niets naar MAX.</div>
+}
+<div class="grid-caption">Inkooporders die in MAX staan maar nog niet bij de leverancier zijn geplaatst, per leverancier:</div>
+<div id="grid_manual" class="grid grid-requests"></div>
+<div id="status" class="status-line"></div>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/manual-orders.js")"></script>
+}

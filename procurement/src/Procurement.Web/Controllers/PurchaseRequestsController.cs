@@ -105,8 +105,9 @@ namespace Procurement.Web.Controllers
             var ids = (requestIds ?? new List<int>()).Distinct().ToList();
             if (ids.Count == 0) return new JsonNetResult(new { error = "Selecteer eerst een of meer aanvragen." }, 400);
             Log.Info("{0} plaatst orders voor {1} aanvraag/aanvragen", CurrentSession.UserName, ids.Count);
-            await Placement.PlaceOrdersAsync(ids, shipToAddressId);
-            return new JsonNetResult(new { status = "Order(s) geplaatst." });
+            var result = await Placement.PlaceOrdersAsync(ids, shipToAddressId);
+            Log.Info("{0}: {1}", CurrentSession.UserName, result.Summary);
+            return new JsonNetResult(new { status = result.Summary.Split('\n')[0], message = result.Summary, manual = result.ManualCount });
         }
 
         [HttpPost]

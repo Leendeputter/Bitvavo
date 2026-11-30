@@ -40,6 +40,7 @@
             { key: 'Supplier', header: 'Supplier', width: 95 },
             { key: 'SupplierOrderNumber', header: 'SupplierOrderNumber', width: 125 },
             { key: 'Status', header: 'Status', width: 110 },
+            { key: 'OrderMethod', header: 'Bestelmethode', width: 95 },
             { key: 'CreatedAt', header: 'CreatedAt', width: 145, type: 'dateTime' },
             { key: 'SubmittedAt', header: 'SubmittedAt', width: 145, type: 'dateTime' },
             { key: 'ConfirmedAt', header: 'ConfirmedAt', width: 145, type: 'dateTime' },

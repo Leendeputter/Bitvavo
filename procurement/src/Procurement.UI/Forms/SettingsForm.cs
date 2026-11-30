@@ -165,6 +165,10 @@ namespace Procurement.UI.Forms
             SetCharacterBasedColumnWidth(dgv_suppliers, "VendorId", 10);
             SetCharacterBasedColumnWidth(dgv_suppliers, "IsSandbox", 10);
             SetCharacterBasedColumnWidth(dgv_suppliers, "UseMockData", 12);
+            // How a PO reaches the supplier after MAX (30 nov 2026).
+            UseEnumDropdown(dgv_suppliers, "OrderMethod", typeof(OrderMethod));
+            SetCharacterBasedColumnWidth(dgv_suppliers, "OrderMethod", 12);
+            SetCharacterBasedColumnWidth(dgv_suppliers, "OrderWebshopUrl", 40);
 
             var preferences = await _policyRepository.GetSupplierPreferencesAsync();
             BindSortable(dgv_supplierPreferences, preferences);
@@ -239,7 +243,8 @@ namespace Procurement.UI.Forms
         {
             var items = (BindingList<Supplier>)dgv_suppliers.DataSource;
             foreach (var item in items)
-                await _supplierRepository.UpdateSettingsAsync(item.Id, item.VendorId, item.IsSandbox, item.UseMockData);
+                await _supplierRepository.UpdateSettingsAsync(item.Id, item.VendorId, item.IsSandbox, item.UseMockData,
+                    item.OrderMethod, item.OrderWebshopUrl);
 
             await RefreshAllAsync();
             MessageBox.Show(this, "Suppliers opgeslagen.", "Opgeslagen", MessageBoxButtons.OK, MessageBoxIcon.Information);

@@ -17,6 +17,7 @@ namespace Procurement.Data.Configurations
                     new IndexAnnotation(new IndexAttribute("IX_Supplier_SupplierCode") { IsUnique = true }));
             Property(s => s.Name).HasMaxLength(200);
             Property(s => s.VendorId).HasMaxLength(20);
+            Property(s => s.OrderWebshopUrl).HasMaxLength(500);
 
             Property(s => s.AccountId).HasMaxLength(50);
             Property(s => s.ContactName).HasMaxLength(200);

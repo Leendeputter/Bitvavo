@@ -37,6 +37,15 @@ namespace Procurement.Core.Entities
         public string Currency { get; set; }
         public decimal OrderTotal { get; set; }
 
+        /// <summary>The supplier's order method when the PO was placed (30 nov 2026); null for older POs.</summary>
+        public OrderMethod? OrderMethod { get; set; }
+
+        /// <summary>Delivery date confirmed by the supplier, typed in on "Handmatig te bestellen".</summary>
+        public DateTime? ConfirmedDeliveryDate { get; set; }
+
+        /// <summary>Why the automatic (API) order failed; the PO then waits on "Handmatig te bestellen".</summary>
+        public string LastOrderError { get; set; }
+
         public virtual List<PurchaseOrderLine> Lines { get; set; } = new List<PurchaseOrderLine>();
 
         public PurchaseOrder()

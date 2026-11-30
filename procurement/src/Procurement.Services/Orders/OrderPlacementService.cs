@@ -95,7 +95,7 @@ namespace Procurement.Services.Orders
         /// Places the orders. <paramref name="shipToAddressId"/> is the picker's choice; it is checked
         /// against Farnell's live list again, so a stale or made-up id never reaches an order.
         /// </summary>
-        public async Task PlaceOrdersAsync(IReadOnlyList<int> requestIds, string shipToAddressId)
+        public async Task<PlaceOrdersResult> PlaceOrdersAsync(IReadOnlyList<int> requestIds, string shipToAddressId)
         {
             if (!_services.OrderingEnabled)
                 throw new InvalidOperationException("Bestellen staat uit (Ordering.Enabled = false). Er is geen order geplaatst.");
@@ -117,7 +117,7 @@ namespace Procurement.Services.Orders
                 }
             }
 
-            await _services.Engine.PlaceOrdersAsync(requestIds, _services.Session.UserName);
+            return await _services.Engine.PlaceOrdersAsync(requestIds, _services.Session.UserName);
         }
 
         public async Task<ConfirmationSummary> ProcessOrderConfirmationsAsync()

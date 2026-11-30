@@ -97,6 +97,19 @@
             td.className = 'readonly';
             return td;
         }
+        if (c.type === 'select') {
+            var select = document.createElement('select');
+            (c.options || []).forEach(function (o) {
+                var option = document.createElement('option');
+                option.value = o;
+                option.textContent = o;
+                if (o === value) option.selected = true;
+                select.appendChild(option);
+            });
+            select.addEventListener('change', function () { row[c.key] = select.value; });
+            td.appendChild(select);
+            return td;
+        }
         var input = document.createElement('input');
         if (c.type === 'bool') {
             input.type = 'checkbox';
@@ -140,7 +153,10 @@
         { key: 'Name', header: 'Name', width: 220, type: 'readonly' },
         { key: 'VendorId', header: 'VendorId', width: 90, type: 'text' },
         { key: 'IsSandbox', header: 'IsSandbox', width: 75, type: 'bool' },
-        { key: 'UseMockData', header: 'UseMockData', width: 90, type: 'bool' }
+        { key: 'UseMockData', header: 'UseMockData', width: 90, type: 'bool' },
+        // How a PO reaches the supplier after MAX (30 nov 2026): Api, Webshop (upload file) or Email (from MAX).
+        { key: 'OrderMethod', header: 'OrderMethod', width: 95, type: 'select', options: ['Api', 'Webshop', 'Email'] },
+        { key: 'OrderWebshopUrl', header: 'OrderWebshopUrl', width: 260, type: 'text' }
     ]);
     document.getElementById('bt_saveSuppliers').addEventListener('click', function () { save('SaveSuppliers', suppliers, 'Suppliers'); });
 

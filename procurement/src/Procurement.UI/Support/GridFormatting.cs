@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -142,6 +143,31 @@ namespace Procurement.UI.Support
         }
 
         /// <summary>Sizes to N 'n'-characters instead of a guessed pixel width — DataGridView doesn't drop overflow, it ellipsizes ("..."), so a too-narrow guess reads as a trimming bug that isn't one.</summary>
+        /// <summary>
+        /// Shows an enum property as a dropdown instead of the auto-generated text column (30 nov 2026:
+        /// Settings > Suppliers > OrderMethod). Safe to call after every rebind.
+        /// </summary>
+        public static void UseEnumDropdown(DataGridView grid, string propertyName, Type enumType)
+        {
+            var existing = grid.Columns.Cast<DataGridViewColumn>().Where(c => c.DataPropertyName == propertyName).ToList();
+            if (existing.Any(c => c is DataGridViewComboBoxColumn))
+            {
+                foreach (var duplicate in existing.Where(c => !(c is DataGridViewComboBoxColumn))) grid.Columns.Remove(duplicate);
+                return;
+            }
+            var index = existing.Count > 0 ? existing[0].Index : grid.Columns.Count;
+            foreach (var column in existing) grid.Columns.Remove(column);
+            grid.Columns.Insert(index, new DataGridViewComboBoxColumn
+            {
+                Name = propertyName,
+                HeaderText = propertyName,
+                DataPropertyName = propertyName,
+                DataSource = Enum.GetValues(enumType),
+                ValueType = enumType,
+                FlatStyle = FlatStyle.Flat
+            });
+        }
+
         public static void SetCharacterBasedColumnWidth(DataGridView grid, string columnName, int characterCount)
         {
             var column = grid.Columns[columnName];

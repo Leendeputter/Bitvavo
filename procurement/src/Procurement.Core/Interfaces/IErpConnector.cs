@@ -34,6 +34,12 @@ namespace Procurement.Core.Interfaces
         Task ApplyOrderConfirmationAsync(PurchaseOrder order, SupplierOrderStatus supplierStatus);
 
         /// <summary>
+        /// Writes only the supplier's order number of a PO placed by hand (webshop, e-mail from MAX) to
+        /// the ERP (MAX: Purchase_Order_Code.CONFRM_16, char(15); Leen, 30 nov 2026). Mock: nothing.
+        /// </summary>
+        Task RecordSupplierOrderNumberAsync(PurchaseOrder order);
+
+        /// <summary>
         /// The article's cost price in the ERP per piece (MAX: Part_Master.COST_01 / CSTCNV_01), reference for the
         /// approval policy's price-variance check. Null when unknown.
         /// </summary>

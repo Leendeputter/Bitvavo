@@ -44,7 +44,7 @@ namespace Procurement.Erp
                 SupplierCode = draft.SupplierCode,
                 Currency = draft.Currency ?? "EUR",
                 IdempotencyKey = draft.IdempotencyKey,
-                Status = PurchaseOrderStatus.Submitted,
+                Status = PurchaseOrderStatus.Created,
                 OrderTotal = draft.Lines.Sum(l => l.LineTotal),
                 Lines = draft.Lines.Select(l => new PurchaseOrderLine
                 {
@@ -76,6 +76,8 @@ namespace Procurement.Erp
         // Mock mode has no MAX view to read: every article falls under the "Default" packaging policy.
         public Task<ComponentClassification> GetComponentClassificationAsync(string partId) =>
             Task.FromResult<ComponentClassification>(null);
+
+        public Task RecordSupplierOrderNumberAsync(PurchaseOrder order) => Task.CompletedTask;
 
         public async Task ApplyOrderConfirmationAsync(PurchaseOrder order, SupplierOrderStatus supplierStatus)
         {

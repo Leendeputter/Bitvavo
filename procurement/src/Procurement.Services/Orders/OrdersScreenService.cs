@@ -14,6 +14,8 @@ namespace Procurement.Services.Orders
         public string Supplier { get; set; }
         public string SupplierOrderNumber { get; set; }
         public string Status { get; set; }
+        /// <summary>Api, Webshop or Email; empty for POs placed before 30 nov 2026.</summary>
+        public string OrderMethod { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? SubmittedAt { get; set; }
         public DateTime? ConfirmedAt { get; set; }
@@ -86,6 +88,7 @@ namespace Procurement.Services.Orders
                     Supplier = po.SupplierCode,
                     SupplierOrderNumber = po.SupplierOrderNumber,
                     Status = po.Status.ToString(),
+                    OrderMethod = po.OrderMethod?.ToString(),
                     CreatedAt = po.CreatedAt,
                     SubmittedAt = po.SubmittedAt,
                     ConfirmedAt = po.ConfirmedAt,

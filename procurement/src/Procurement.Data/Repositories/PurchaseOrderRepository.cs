@@ -108,6 +108,40 @@ namespace Procurement.Data.Repositories
             await _context.SaveChangesAsync();
         });
 
+        /// <summary>POs that are in MAX but not yet at the supplier (status Created), for "Handmatig te bestellen" (30 nov 2026).</summary>
+        public Task<IReadOnlyList<PurchaseOrder>> GetToOrderAsync() => _context.RunGuardedAsync(async () =>
+        {
+            IReadOnlyList<PurchaseOrder> result = await _context.PurchaseOrders
+                .Include(po => po.Lines)
+                .Where(po => po.CompanyId == _session.CompanyId && po.Status == PurchaseOrderStatus.Created)
+                .OrderBy(po => po.SupplierCode).ThenBy(po => po.CreatedAt)
+                .ToListAsync();
+            return result;
+        });
+
+        /// <summary>The order method used for this PO and, when the API failed, why (30 nov 2026).</summary>
+        public Task SetOrderMethodAsync(int id, OrderMethod method, string error) => _context.RunGuardedAsync(async () =>
+        {
+            var order = await _context.PurchaseOrders.FindAsync(id);
+            if (order == null) return;
+            order.OrderMethod = method;
+            order.LastOrderError = error == null ? null : (error.Length > 1000 ? error.Substring(0, 1000) : error);
+            await _context.SaveChangesAsync();
+        });
+
+        /// <summary>Placed at the supplier by hand (webshop or e-mail from MAX): Submitted with the supplier's order number.</summary>
+        public Task MarkPlacedAsync(int id, string supplierOrderNumber, DateTime? confirmedDeliveryDate) => _context.RunGuardedAsync(async () =>
+        {
+            var order = await _context.PurchaseOrders.FindAsync(id);
+            if (order == null) return;
+            order.SupplierOrderNumber = supplierOrderNumber;
+            order.ConfirmedDeliveryDate = confirmedDeliveryDate;
+            order.Status = PurchaseOrderStatus.Submitted;
+            order.SubmittedAt = DateTime.UtcNow;
+            order.LastOrderError = null;
+            await _context.SaveChangesAsync();
+        });
+
         /// <summary>Running per-year sequence number used in the idempotency key format PROC-{jaar}-{volgnummer}-{SUPPLIERCODE} (spec §10).</summary>
         public Task<int> GetNextSequenceForYearAsync(int year) => _context.RunGuardedAsync(async () =>
         {

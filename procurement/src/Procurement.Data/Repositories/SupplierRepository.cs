@@ -3,6 +3,7 @@ using System.Data.Entity;
 using System.Linq;
 using System.Threading.Tasks;
 using Procurement.Core.Entities;
+using Procurement.Core.Enums;
 
 namespace Procurement.Data.Repositories
 {
@@ -29,13 +30,16 @@ namespace Procurement.Data.Repositories
                 .FirstOrDefaultAsync(s => s.SupplierCode == supplierCode));
 
         /// <summary>Updates VendorId/IsSandbox/UseMockData — the fields editable directly in the Instellingen "Suppliers" grid. Suppliers themselves are only ever created by the seed, not from the UI.</summary>
-        public Task UpdateSettingsAsync(int id, string vendorId, bool isSandbox, bool useMockData) => _context.RunGuardedAsync(async () =>
+        public Task UpdateSettingsAsync(int id, string vendorId, bool isSandbox, bool useMockData,
+            OrderMethod orderMethod, string orderWebshopUrl) => _context.RunGuardedAsync(async () =>
         {
             var supplier = await _context.Suppliers.FindAsync(id);
             if (supplier == null) return;
             supplier.VendorId = vendorId;
             supplier.IsSandbox = isSandbox;
             supplier.UseMockData = useMockData;
+            supplier.OrderMethod = orderMethod;
+            supplier.OrderWebshopUrl = string.IsNullOrWhiteSpace(orderWebshopUrl) ? null : orderWebshopUrl.Trim();
             await _context.SaveChangesAsync();
         });
 
