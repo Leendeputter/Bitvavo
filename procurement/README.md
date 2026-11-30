@@ -2118,3 +2118,6 @@ in hetzelfde pad onder `Logging.FileName`.
   offer van de regel (laagste vergelijkingskosten, Rejected niet meegeteld; OfferRow.IsCheapest) lichtgroen met
   vetgedrukte getallen; een afgewezen code grijs. De Match-cel: Exact/Verified groen, High zonder kleur, Medium
   oranje, Low/Unknown rood.
+  Daarna (Leen: "bij sourcen nog even uitschakelen dat standaard de bovenste rij van de offers wordt geselecteerd"):
+  in het offers-grid is na het laden geen rij meer blauw geselecteerd (web: Grid-optie selectFirst: false;
+  desktop: ClearSelection); klikken selecteert nog wel.

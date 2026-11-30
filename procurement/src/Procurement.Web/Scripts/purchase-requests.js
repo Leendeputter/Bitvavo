@@ -78,6 +78,8 @@
         id: 'offers',
         columns: offerColumns,
         emptyText: 'Geen offers voor deze aanvraag.',
+        // No blue first row after sourcing (30 nov 2026, Leen: "die is nu blauw"); a click still selects.
+        selectFirst: false,
         // Colours (30 nov 2026, Leen): cheapest offer of the line green, rejected codes grey; Match below.
         rowClass: function (row) { return row.MatchConfidence === 'Rejected' ? 'offer-rejected' : row.IsCheapest ? 'offer-cheapest' : ''; },
         onCheck: function (row, checked) {

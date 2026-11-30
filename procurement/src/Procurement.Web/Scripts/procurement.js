@@ -87,6 +87,7 @@
         this.onEdit = options.onEdit || function () { };
         this.emptyText = options.emptyText || '';
         this.rowClass = options.rowClass || function () { return ''; };
+        this.selectFirst = options.selectFirst !== false;
         this.rows = [];
         this.selected = {};
         this.current = null;
@@ -114,7 +115,9 @@
         var selected = {};
         Object.keys(this.selected).forEach(function (id) { if (stillThere[id]) selected[id] = true; });
         this.selected = selected;
-        this.current = previousCurrent !== null && stillThere[previousCurrent] ? previousCurrent : (this.rows.length ? this.rows[0][key] : null);
+        // selectFirst: false (offers grid, 30 nov 2026): no row highlighted until clicked, so the row colours show.
+        var first = this.selectFirst && this.rows.length ? this.rows[0][key] : null;
+        this.current = previousCurrent !== null && stillThere[previousCurrent] ? previousCurrent : first;
         if (this.current !== null && Object.keys(this.selected).length === 0) this.selected[this.current] = true;
         this.applySort();
         this.render();

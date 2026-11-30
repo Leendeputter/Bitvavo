@@ -410,6 +410,9 @@ namespace Procurement.UI.Forms
                 dgv_offers.Columns["Id"].Visible = false;
             if (dgv_offers.Columns["IsCheapest"] != null)
                 dgv_offers.Columns["IsCheapest"].Visible = false;
+            // No highlighted first row (30 nov 2026, Leen), so the colours show; a click still selects.
+            dgv_offers.ClearSelection();
+            dgv_offers.CurrentCell = null;
             SetHeaderText(dgv_offers, "SupplierCode", "Supplier");
             SetHeaderText(dgv_offers, "SupplierPartNumber", "Supplier Part Number");
             SetHeaderText(dgv_offers, "MatchConfidence", "Match");
