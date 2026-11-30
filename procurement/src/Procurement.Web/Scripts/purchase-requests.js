@@ -46,7 +46,9 @@
         { key: 'Select', header: 'Select', width: 50, type: 'check' },
         { key: 'SupplierCode', header: 'Supplier', width: 75 },
         { key: 'SupplierPartNumber', header: 'Supplier Part Number', width: 225 },
-        { key: 'MatchConfidence', header: 'Match', width: 70 },
+        // A dropdown (30 nov 2026, Leen: "Is het niet makkelijker om van de kolom Match een dropdown te maken?"):
+        // Verified keeps this code for the article, Rejected never picks it again and sources anew.
+        { key: 'MatchConfidence', header: 'Match', width: 90, type: 'choice', options: function () { return ['Verified', 'Rejected']; } },
         { key: 'OfferedQuantity', header: 'Quantity', width: 85, type: 'integer', editable: true },
         { key: 'AttritionQuantity', header: 'Extra uitval', width: 85, type: 'integer' },
         { key: 'SurplusQuantity', header: 'Overschot', width: 75, type: 'integer' },
@@ -76,6 +78,7 @@
         },
         onEdit: function (row, key, value) {
             if (currentLineId === null) return;
+            if (key === 'MatchConfidence') { setMatch(row, value); return; }
             var lineId = currentLineId;
             P.confirm('Aantal wijzigen', 'Opnieuw sourcen voor een totaal van ' + P.format.integer(value) + ' stuks?\n\n' +
                 'Alle offers van deze regel (en van de andere regels in de bundel) worden opnieuw opgehaald voor dat aantal; ' +
@@ -85,6 +88,32 @@
             });
         }
     });
+
+    function setMatch(offer, match) {
+        var request = requestsGrid.currentRow();
+        var lineId = currentLineId;
+        var code = offer.SupplierCode + ' ' + offer.SupplierPartNumber;
+        var ask = match === 'Rejected'
+            ? P.confirm('Reject code', code + ' is geen goede match voor ' + ((request && request.PartID) || 'dit artikel') + '.\n\n' +
+                'Deze code wordt bij sourcing nooit meer gekozen; andere matches van ' + offer.SupplierCode + ' wel. ' +
+                'De aanvraag wordt daarna opnieuw gesourced. Terugdraaien kan in Supplier Mapping met "Change Supplier Part Number".',
+                'Reject en sourcen')
+            : Promise.resolve(true);
+        ask.then(function (ok) {
+            if (!ok) { loadOffers(); return; }
+            var result = null;
+            status.run(match === 'Rejected' ? 'Code afwijzen...' : 'Op Verified zetten...', function () {
+                return P.request('POST', url('OfferMatch'), { lineId: lineId, offerId: offer.Id, match: match }).then(function (r) {
+                    result = r;
+                    status.set(r.status);
+                });
+            }).then(function () {
+                if (!result) { loadOffers(); return; }
+                if (result.resource && request) startSourcing([request.Id]);
+                else loadOffers();
+            });
+        });
+    }
 
     function resourceWithQuantity(value) {
         var warning = null;
@@ -193,27 +222,6 @@
             return P.dialog({ title: 'Sourcing completed', content: text, cancelText: null });
         });
     }
-
-    // Reject the current offer's code (30 nov 2026, Leen: "Kun je de optie om een code af te wijzen direct
-    // inbouwen in het offer overzicht?"), then source this request again so another match can come in.
-    document.getElementById('bt_rejectOffer').addEventListener('click', function () {
-        var offer = offersGrid.currentRow();
-        var request = requestsGrid.currentRow();
-        if (!offer || !request || currentLineId === null) { status.set('Selecteer eerst een offer.', 'error'); return; }
-        var lineId = currentLineId;
-        P.confirm('Reject code',
-            offer.SupplierCode + ' ' + offer.SupplierPartNumber + ' is geen goede match voor ' + (request.PartID || 'dit artikel') + '.\n\n' +
-            'Deze code wordt bij sourcing nooit meer gekozen; andere matches van ' + offer.SupplierCode + ' wel. ' +
-            'De aanvraag wordt daarna opnieuw gesourced. Terugdraaien kan in Supplier Mapping met "Change Supplier Part Number".',
-            'Reject en sourcen').then(function (ok) {
-            if (!ok) return;
-            status.run('Code afwijzen...', function () {
-                return P.request('POST', url('RejectOffer'), { lineId: lineId, offerId: offer.Id });
-            }).then(function () {
-                if (status.el.className.indexOf('error') < 0) startSourcing([request.Id]);
-            });
-        });
-    });
 
     document.getElementById('bt_query').addEventListener('click', function () {
         status.run('Orders opvragen uit MAX...', function () {

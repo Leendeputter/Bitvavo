@@ -95,6 +95,30 @@ namespace Procurement.Services.Options
             await RejectAsync(mapping, code);
         }
 
+        /// <summary>
+        /// Verified from the offer list (30 nov 2026): this code becomes the article's mapping at this
+        /// supplier, used without searching from then on.
+        /// </summary>
+        public async Task VerifyCodeAsync(string erpArticleId, string supplierCode, string supplierPartNumber)
+        {
+            var code = (supplierPartNumber ?? string.Empty).Trim();
+            if (code.Length == 0) throw new InvalidOperationException("Deze offer heeft geen ordercode.");
+            var repository = _services.SupplierProductMappingRepository;
+            var mapping = await repository.FindAsync(erpArticleId, supplierCode);
+            if (mapping == null)
+                mapping = await repository.AddAsync(new SupplierProductMapping
+                {
+                    ErpArticleId = erpArticleId,
+                    SupplierCode = supplierCode,
+                    SupplierPartNumber = code,
+                    MatchConfidence = MatchConfidence.Verified
+                });
+            else
+                await repository.UpdatePartNumberAsync(mapping.Id, code);
+            await _services.AuditLogger.LogAsync("SupplierProductMapping", mapping.Id.ToString(), "MAPPING_VERIFIED", "Success",
+                supplierCode: supplierCode, responsePayload: $"SupplierPartNumber={code}", userOrSystem: _services.Session.UserName);
+        }
+
         private async Task RejectAsync(SupplierProductMapping mapping, string code)
         {
             await _services.AuditLogger.LogAsync("SupplierProductMapping", mapping.Id.ToString(), SupplierProductMappingRepository.RejectedEvent, "Success",

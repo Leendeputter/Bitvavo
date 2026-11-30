@@ -101,7 +101,8 @@ label.check { cursor: pointer; }
 .grid td.editable { cursor: text; }
 .grid td input[type=number] { width: 100%; height: 18px; font: inherit; text-align: right; }
 .grid-caption { margin: 8px 0 4px; }
-.grid-caption .caption-button { margin-left: 12px; padding: 1px 8px; font-size: inherit; }
+.grid td.choice { padding: 0 2px; }
+.grid td.choice select { width: 100%; height: 19px; padding: 0 2px; line-height: 17px; font: inherit; vertical-align: middle; box-sizing: border-box; border: 1px solid var(--border, #b9c3cf); background: transparent; }
 .grid .empty { padding: 8px; color: var(--muted); }
 
 .status-line {

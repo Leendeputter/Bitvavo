@@ -74,7 +74,8 @@
 
     /* ---------- Grid ---------- */
 
-    // columns: [{ key, header, width (px), type: text|quantity|integer|money|date|bool|check, hidden, frozen, editable }]
+    // columns: [{ key, header, width (px), type: text|quantity|integer|money|date|bool|check|choice, hidden, frozen, editable }]
+    // choice: a dropdown in the cell; options(row) gives its values, a change calls onEdit(row, key, value).
     function Grid(element, options) {
         this.el = element;
         this.id = options.id;
@@ -241,6 +242,11 @@
             if (row) self.rowClicked(row[key], e);
         });
         tbody.addEventListener('change', function (e) {
+            if (e.target.dataset.choice) {
+                var choiceRow = rowOf(e.target);
+                if (choiceRow && e.target.value !== choiceRow[e.target.dataset.choice]) self.onEdit(choiceRow, e.target.dataset.choice, e.target.value);
+                return;
+            }
             if (e.target.type !== 'checkbox' || !e.target.dataset.key) return;
             var row = rowOf(e.target);
             if (row) self.onCheck(row, e.target.checked);
@@ -321,6 +327,15 @@
                     var blank = (value === null || value === undefined) && c.type === 'bool' && c.nullable === true;
                     html.push('<td class="center', frozen, '"', style, '><input type="checkbox" data-key="', c.key, '"',
                         value ? ' checked' : '', c.type === 'bool' ? ' disabled' : '', blank ? ' data-blank="1"' : '', ' /></td>');
+                } else if (c.type === 'choice') {
+                    var choices = (c.options ? c.options(row) : []).slice();
+                    if (choices.indexOf(value) < 0) choices.unshift(value);
+                    html.push('<td class="choice', frozen, '"', style, '><select data-choice="', c.key, '">');
+                    choices.forEach(function (choice) {
+                        var t = escapeHtml(choice === null || choice === undefined ? '' : String(choice));
+                        html.push('<option value="', t, '"', choice === value ? ' selected' : '', '>', t, '</option>');
+                    });
+                    html.push('</select></td>');
                 } else {
                     var text = escapeHtml(this.cellText(c, value));
                     var cls = (['quantity', 'integer', 'money'].indexOf(c.type) >= 0 ? 'num' : '') + (c.editable ? ' editable' : '') + frozen;

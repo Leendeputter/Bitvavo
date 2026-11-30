@@ -330,18 +330,39 @@ namespace Procurement.Services.PurchaseRequests
         }
 
         /// <summary>
-        /// Rejects an offer's order code for the line's article (30 nov 2026, Leen: reject straight from
-        /// the offer list). The caller sources the request again, so another match can come in.
-        /// Returns "SUPPLIER code" for the status line.
+        /// The Match dropdown in the offer list (30 nov 2026, Leen: "Is het niet makkelijker om van de kolom
+        /// Match een dropdown te maken? Dan kun je daar eventueel ook gelijk regels op Verified zetten, ook al
+        /// bestel je ze op dat moment misschien niet bij die leverancier").
+        /// Verified: this code becomes the article's verified mapping at that supplier, and this line's
+        /// offers with that code show Verified. Rejected: the code is never picked again; the caller
+        /// sources the request again (Resource) so another match can come in.
         /// </summary>
-        public async Task<string> RejectOfferCodeAsync(int lineId, int offerId)
+        public async Task<(string Status, bool Resource)> SetOfferMatchAsync(int lineId, int offerId, string match)
         {
             var line = await _services.PurchaseRequestRepository.GetLineByIdAsync(lineId)
                 ?? throw new InvalidOperationException("Deze regel bestaat niet meer.");
-            var offer = (await _services.Engine.GetOffersForLineAsync(lineId)).FirstOrDefault(o => o.Id == offerId)
+            var offers = await _services.Engine.GetOffersForLineAsync(lineId);
+            var offer = offers.FirstOrDefault(o => o.Id == offerId)
                 ?? throw new InvalidOperationException("Deze offer bestaat niet meer; laad de offers opnieuw.");
-            await new Options.SupplierMappingScreenService(_services).RejectCodeAsync(line.ErpArticleId, offer.SupplierCode, offer.SupplierPartNumber);
-            return $"{offer.SupplierCode} {offer.SupplierPartNumber}";
+            var mappings = new Options.SupplierMappingScreenService(_services);
+            var code = $"{offer.SupplierCode} {offer.SupplierPartNumber}";
+
+            if (string.Equals(match, nameof(MatchConfidence.Rejected), StringComparison.OrdinalIgnoreCase))
+            {
+                await mappings.RejectCodeAsync(line.ErpArticleId, offer.SupplierCode, offer.SupplierPartNumber);
+                return ($"{code} afgewezen voor {line.ErpArticleId}.", true);
+            }
+            if (string.Equals(match, nameof(MatchConfidence.Verified), StringComparison.OrdinalIgnoreCase))
+            {
+                await mappings.VerifyCodeAsync(line.ErpArticleId, offer.SupplierCode, offer.SupplierPartNumber);
+                // The offers are tracked by the shared context: one save writes the new confidence.
+                foreach (var same in offers.Where(o => o.SupplierCode == offer.SupplierCode &&
+                    string.Equals(o.SupplierPartNumber, offer.SupplierPartNumber, StringComparison.OrdinalIgnoreCase)))
+                    same.MatchConfidence = MatchConfidence.Verified;
+                await _services.PurchaseRequestRepository.SaveAsync();
+                return ($"{code} is nu Verified voor {line.ErpArticleId}.", false);
+            }
+            throw new InvalidOperationException($"Onbekende match '{match}'.");
         }
 
         public async Task<IReadOnlyList<RequestRow>> BuildRowsAsync(IReadOnlyList<PurchaseRequest> requests)

@@ -72,13 +72,16 @@ namespace Procurement.Web.Controllers
             return new JsonNetResult(new { status = result.Status, warning = result.Warning });
         }
 
-        /// <summary>Rejects the offer's code in Supplier Mapping (30 nov 2026); the page then sources again.</summary>
+        /// <summary>
+        /// The Match dropdown of an offer (30 nov 2026): Verified or Rejected for its code in Supplier
+        /// Mapping. After Rejected the page sources the request again (resource = true).
+        /// </summary>
         [HttpPost]
-        public async Task<ActionResult> RejectOffer(int lineId, int offerId)
+        public async Task<ActionResult> OfferMatch(int lineId, int offerId, string match)
         {
-            var rejected = await Screen.RejectOfferCodeAsync(lineId, offerId);
-            Log.Info("{0} wees {1} af voor regel {2}", CurrentSession.UserName, rejected, lineId);
-            return new JsonNetResult(new { status = rejected + " afgewezen." });
+            var result = await Screen.SetOfferMatchAsync(lineId, offerId, match);
+            Log.Info("{0}: regel {1}, {2}", CurrentSession.UserName, lineId, result.Status);
+            return new JsonNetResult(new { status = result.Status, resource = result.Resource });
         }
 
         /// <summary>

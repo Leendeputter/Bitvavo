@@ -2026,7 +2026,10 @@ in hetzelfde pad onder `Logging.FileName`.
   overslaan? Mogelijk zijn andere matches wel correct". Sourcing zoekt dus opnieuw bij die leverancier, maar kiest
   nooit een code die voor deze koppeling is afgewezen; vindt hij alleen afgewezen codes, dan geen offer van die
   leverancier. "Change Supplier Part Number" maakt de koppeling weer Verified.
-- **30 nov 2026 — Reject code vanuit de offers.** Leen: "Kun je de optie om een code af te wijzen direct inbouwen in
-  het offer overzicht? Dat scheelt wat heen en weer geklik en gezoek". Knop "Reject code..." boven de offers (web):
-  wijst de code van de gekozen offer af voor dit artikel bij die leverancier (maakt zo nodig de koppeling aan) en
-  sourcet de aanvraag daarna opnieuw.
+- **30 nov 2026 — Match-dropdown in de offers.** Leen: "Kun je de optie om een code af te wijzen direct inbouwen in
+  het offer overzicht?" en daarna "Is het niet makkelijker om van de kolom Match een dropdown te maken? Dan kun je daar
+  eventueel ook gelijk regels op Verified zetten, ook al bestel je ze op dat moment misschien niet bij die
+  leverancier". De kolom Match is nu een keuzelijst (huidige waarde, Verified, Rejected; grid-kolomtype "choice").
+  Verified: de code wordt de geverifieerde koppeling van het artikel bij die leverancier (maakt hem zo nodig aan) en
+  de offers van deze regel met die code tonen Verified. Rejected: na bevestiging afgewezen zoals hierboven en de
+  aanvraag wordt opnieuw gesourced. Audit: MAPPING_VERIFIED / MAPPING_REJECTED.
