@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Procurement.Core.Enums;
+using Procurement.Data.Repositories;
 
 namespace Procurement.Services.Options
 {
@@ -61,14 +62,18 @@ namespace Procurement.Services.Options
             _services.SupplierProductMappingRepository.UpdateConfidenceAsync(mappingId, MatchConfidence.Verified);
 
         /// <summary>
-        /// This supplier doesn't sell the article (30 nov 2026, Leen): sourcing skips the supplier for it
-        /// until "Change Supplier Part Number" fills in a code again (that sets Verified).
+        /// The mapping's code is a wrong match (30 nov 2026, Leen: "kun je die specifiek voor die afgewezen
+        /// code overslaan? Mogelijk zijn andere matches wel correct"). The code is kept in the audit event
+        /// MAPPING_REJECTED (RequestPayload = the code); sourcing searches again and skips every code
+        /// rejected for this mapping. "Change Supplier Part Number" makes it Verified again.
         /// </summary>
         public async Task RejectAsync(int mappingId)
         {
+            var mapping = await _services.SupplierProductMappingRepository.GetByIdAsync(mappingId);
+            if (mapping == null) return;
+            await _services.AuditLogger.LogAsync("SupplierProductMapping", mappingId.ToString(), SupplierProductMappingRepository.RejectedEvent, "Success",
+                supplierCode: mapping.SupplierCode, requestPayload: mapping.SupplierPartNumber, userOrSystem: _services.Session.UserName);
             await _services.SupplierProductMappingRepository.UpdateConfidenceAsync(mappingId, MatchConfidence.Rejected);
-            await _services.AuditLogger.LogAsync("SupplierProductMapping", mappingId.ToString(), "MAPPING_REJECTED", "Success",
-                userOrSystem: _services.Session.UserName);
         }
 
         /// <summary>

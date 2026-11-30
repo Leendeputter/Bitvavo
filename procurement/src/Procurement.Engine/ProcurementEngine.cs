@@ -677,16 +677,17 @@ namespace Procurement.Engine
             // searched again, since the branch below never even runs. Treated the same as "no mapping
             // yet" so a fresh search gets a chance to self-heal it (see the update-in-place branch
             // below) instead of a one-time bad search result blocking that article/supplier forever.
-            // Rejected in Supplier Mapping (30 nov 2026, Leen: a wrong DigiKey match, "hoe kan ik
-            // aangeven dat deze match niet goed is of vergeten moet worden?"): don't search again,
-            // the same wrong product would come back.
-            if (existing != null && existing.MatchConfidence == MatchConfidence.Rejected)
-            {
-                Log($"Regel {line.Id}: {adapter.SupplierCode} overgeslagen, koppeling afgewezen in Supplier Mapping");
-                return (adapter, null, MatchConfidence.Unknown);
-            }
+            // Rejected in Supplier Mapping (30 nov 2026, Leen: a wrong DigiKey match, "kun je die
+            // specifiek voor die afgewezen code overslaan? Mogelijk zijn andere matches wel correct"):
+            // search again, but never pick a code rejected for this mapping.
+            var rejectedCodes = existing != null && existing.MatchConfidence == MatchConfidence.Rejected
+                ? await _mappingRepository.GetRejectedCodesAsync(existing.Id)
+                : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (existing != null && existing.MatchConfidence == MatchConfidence.Rejected && !string.IsNullOrWhiteSpace(existing.SupplierPartNumber))
+                rejectedCodes.Add(existing.SupplierPartNumber.Trim());
+            bool IsUsable(SupplierProduct p) => !string.IsNullOrWhiteSpace(p.SupplierPartNumber) && !rejectedCodes.Contains(p.SupplierPartNumber.Trim());
 
-            var hasUsableMapping = existing != null && !string.IsNullOrWhiteSpace(existing.SupplierPartNumber);
+            var hasUsableMapping = existing != null && existing.MatchConfidence != MatchConfidence.Rejected && !string.IsNullOrWhiteSpace(existing.SupplierPartNumber);
             if (hasUsableMapping)
                 return (adapter, existing.SupplierPartNumber, existing.MatchConfidence);
 
@@ -727,7 +728,7 @@ namespace Procurement.Engine
                         products = null;
                         continue;
                     }
-                    var usable = products?.Where(p => !string.IsNullOrWhiteSpace(p.SupplierPartNumber)).ToList();
+                    var usable = products?.Where(IsUsable).ToList();
                     if (usable == null || usable.Count == 0) continue;
                     // Keep the first usable result, but go on to the next term unless it's an exact
                     // match: "VISHAY CRCW..." can find look-alikes, the bare part number the part itself.
@@ -747,9 +748,14 @@ namespace Procurement.Engine
                 // listing with no direct part number) — same "unusable" reasoning as above, applied
                 // here so a mapping like that never gets cached in the first place.
                 var best = products?
-                    .Where(p => !string.IsNullOrWhiteSpace(p.SupplierPartNumber))
+                    .Where(IsUsable)
                     .OrderByDescending(p => p.MatchConfidence)
                     .FirstOrDefault();
+                if (best == null && rejectedCodes.Count > 0)
+                {
+                    Log($"Regel {line.Id}: {adapter.SupplierCode} vond alleen afgewezen code(s): {string.Join(", ", rejectedCodes)}");
+                    return (adapter, null, MatchConfidence.Unknown);
+                }
                 if (best == null)
                 {
                     await _auditLogger.LogAsync("PurchaseRequestLine", line.Id.ToString(), "PRODUCT_NOT_FOUND", "Exception", adapter.SupplierCode);

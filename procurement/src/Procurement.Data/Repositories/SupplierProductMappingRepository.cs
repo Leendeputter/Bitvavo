@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
@@ -59,6 +60,22 @@ namespace Procurement.Data.Repositories
             _context.SupplierProductMappings.Add(mapping);
             await _context.SaveChangesAsync();
             return mapping;
+        });
+
+        public Task<SupplierProductMapping> GetByIdAsync(int id) => _context.RunGuardedAsync(() => _context.SupplierProductMappings.FindAsync(id));
+
+        /// <summary>Audit event of Supplier Mapping's Reject; its RequestPayload is the rejected code (30 nov 2026).</summary>
+        public const string RejectedEvent = "MAPPING_REJECTED";
+
+        /// <summary>Every code rejected for this mapping, upper-case, so a new search can skip them.</summary>
+        public Task<HashSet<string>> GetRejectedCodesAsync(int mappingId) => _context.RunGuardedAsync(async () =>
+        {
+            var id = mappingId.ToString();
+            var codes = await _context.ProcurementEvents
+                .Where(e => e.EntityType == "SupplierProductMapping" && e.EntityId == id && e.EventType == RejectedEvent && e.RequestPayload != null)
+                .Select(e => e.RequestPayload)
+                .ToListAsync();
+            return new HashSet<string>(codes.Select(c => c.Trim()), StringComparer.OrdinalIgnoreCase);
         });
 
         public Task UpdateConfidenceAsync(int id, MatchConfidence confidence) => _context.RunGuardedAsync(async () =>

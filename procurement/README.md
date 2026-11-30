@@ -2021,6 +2021,8 @@ in hetzelfde pad onder `Logging.FileName`.
   hun JSON getypeerd en hadden dit niet.
 - **30 nov 2026 — Supplier Mapping: Reject.** Leen: "Ik zie dat bij Digikey een verkeerd artikel terug wordt gegeven.
   Match staat op Medium. Hoe kan ik aangeven dat deze match niet goed is of vergeten moet worden?" Nieuwe knop Reject
-  (web): zet de koppeling op MatchConfidence.Rejected (achteraan de enum toegevoegd, geen schemawijziging). Sourcing
-  slaat die leverancier voor dat artikel dan over, zonder opnieuw te zoeken, tot "Change Supplier Part Number" er weer
-  een code in zet (dat maakt hem Verified). Audit: MAPPING_REJECTED.
+  (web): zet de koppeling op MatchConfidence.Rejected (achteraan de enum toegevoegd, geen schemawijziging) en bewaart
+  de code in het audit-event MAPPING_REJECTED. Leens variatie: "kun je die specifiek voor die afgewezen code
+  overslaan? Mogelijk zijn andere matches wel correct". Sourcing zoekt dus opnieuw bij die leverancier, maar kiest
+  nooit een code die voor deze koppeling is afgewezen; vindt hij alleen afgewezen codes, dan geen offer van die
+  leverancier. "Change Supplier Part Number" maakt de koppeling weer Verified.

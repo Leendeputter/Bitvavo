@@ -8,8 +8,8 @@ namespace Procurement.Core.Enums
         High,
         Verified,
         Exact,
-        // Appended (stored as int). Set on a mapping in Supplier Mapping: this supplier doesn't sell
-        // the article, so sourcing skips it until a code is filled in again (30 nov 2026, Leen).
+        // Appended (stored as int). Set on a mapping in Supplier Mapping: its code is a wrong match;
+        // sourcing searches again but never picks a rejected code (30 nov 2026, Leen).
         Rejected
     }
 

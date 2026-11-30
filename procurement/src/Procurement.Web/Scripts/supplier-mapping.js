@@ -34,13 +34,14 @@
             return P.request('POST', url('Verify'), { mappingId: row.Id }).then(load);
         });
     });
-    // The supplier doesn't sell this article: sourcing skips it until a code is filled in again (30 nov 2026).
+    // This code is a wrong match: sourcing searches again but skips it (30 nov 2026, Leen: "kun je die
+    // specifiek voor die afgewezen code overslaan? Mogelijk zijn andere matches wel correct").
     document.getElementById('bt_reject').addEventListener('click', function () {
         var row = grid.currentRow();
         if (!row) { status.set('Selecteer eerst een mapping.', 'error'); return; }
         P.confirm('Reject mapping',
             row.SupplierCode + ' ' + (row.SupplierPartNumber || '') + ' is geen goede match voor ' + row.ErpArticleId + '.\n' +
-            'Bij sourcing wordt ' + row.SupplierCode + ' voor dit artikel overgeslagen, tot je met "Change Supplier Part Number" een code invult.',
+            'Bij de volgende sourcing zoekt Procurement opnieuw bij ' + row.SupplierCode + ', maar deze code wordt nooit meer gekozen.',
             'Reject').then(function (confirmed) {
             if (!confirmed) return;
             status.run('Afwijzen...', function () {
