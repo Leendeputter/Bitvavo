@@ -2060,3 +2060,10 @@ in hetzelfde pad onder `Logging.FileName`.
   een tabel onder beide namen bestaat). De desktop herkent een database met de oude namen bij het opstarten en zet
   dat script dan op het bureaublad, in plaats van een lege nieuwe set tabellen voor te stellen. Het web noemt het
   script bij "Invalid object name 'dbo.UniPro_Procurement_...'".
+- **30 nov 2026 — Farnell: twee codes in één Part_Vendor-veld.** Leen: "Voor Farnell hebben we vaak 2 nummers in de
+  part-vendor staan bv : 1857008RL/2130069. Beide zijn in principe goed. Kunnen we daar iets op verzinnen". De
+  Farnell-adapter splitst zo'n code op / , ; of spatie, maar alleen als elk deel een Farnell-ordercode is (6-8 cijfers,
+  eventueel letters zoals RL); een code als BAT-CR2032/VA blijft heel. De codes worden om de beurt opgevraagd, de
+  gewone code eerst en de re-reel (RL) daarna; de andere verpakkingen van het artikel komen er via het zoeken op
+  fabrikantcode bij, zoals al gebeurde. De koppeling zelf blijft zoals hij uit MAX komt; offers bestellen altijd
+  één echte code.

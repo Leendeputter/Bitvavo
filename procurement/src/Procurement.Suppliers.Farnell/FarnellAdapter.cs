@@ -236,6 +236,9 @@ namespace Procurement.Suppliers.Farnell
 
             var dto = await FetchProductBySkuUncachedAsync(supplierPartNumber).ConfigureAwait(false);
             RememberProduct(dto);
+            // Also under the asked code, e.g. "1857008RL/2130069", so pricing/stock/packaging ask once.
+            if (!string.Equals(dto.Sku, supplierPartNumber, StringComparison.OrdinalIgnoreCase))
+                _recentProducts[supplierPartNumber] = (DateTime.UtcNow, dto);
             return dto;
         }
 
@@ -244,6 +247,28 @@ namespace Procurement.Suppliers.Farnell
         // real-mode read method above funnels through this single-SKU lookup.
         private async Task<FarnellProductDto> FetchProductBySkuUncachedAsync(string supplierPartNumber)
         {
+            // Two order codes in one MAX Part_Vendor field (30 nov 2026, Leen: "Voor Farnell hebben we
+            // vaak 2 nummers in de part-vendor staan bv : 1857008RL/2130069. Beide zijn in principe goed").
+            // Each is tried in turn, base codes before re-reels; the packaging step then adds the
+            // part's other order codes as variants anyway, so the offers order a single real code.
+            var codes = SplitCombinedCodes(supplierPartNumber);
+            if (codes.Count > 1)
+            {
+                foreach (var code in codes)
+                {
+                    try
+                    {
+                        return await FetchProductBySkuUncachedAsync(code).ConfigureAwait(false);
+                    }
+                    catch (SupplierException ex) when (ex.ErrorCode == SupplierErrorCode.ProductNotFound)
+                    {
+                        // Try the next code.
+                    }
+                }
+                throw new SupplierException(Code, SupplierErrorCode.ProductNotFound,
+                    $"Farnell found no product for any of '{supplierPartNumber}'.");
+            }
+
             var term = Uri.EscapeDataString($"id:{supplierPartNumber}");
             var products = await FetchProductsAsync($"catalog/products?term={term}&resultsSettings.responseGroup=large")
                 .ConfigureAwait(false);
@@ -263,6 +288,27 @@ namespace Procurement.Suppliers.Farnell
                     $"Farnell found no product for '{supplierPartNumber}'.");
             }
             return dto;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex FarnellOrderCode =
+            new System.Text.RegularExpressions.Regex(@"^\d{6,8}[A-Z]{0,3}$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        /// <summary>
+        /// "1857008RL/2130069" -> ["2130069", "1857008RL"]: split on / , ; or spaces, but only when every
+        /// part looks like a Farnell order code (digits, optionally "RL" or similar), so a single code is
+        /// never cut up. Base codes come first, re-reels ("...RL") last. One code -> just that code.
+        /// </summary>
+        internal static IReadOnlyList<string> SplitCombinedCodes(string supplierPartNumber)
+        {
+            var single = new List<string> { supplierPartNumber };
+            if (string.IsNullOrWhiteSpace(supplierPartNumber)) return single;
+            var parts = supplierPartNumber.Split(new[] { '/', ',', ';', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(p => p.Trim().ToUpperInvariant())
+                .Where(p => p.Length > 0)
+                .Distinct()
+                .ToList();
+            if (parts.Count < 2 || !parts.All(p => FarnellOrderCode.IsMatch(p))) return single;
+            return parts.OrderBy(p => p.EndsWith("RL", StringComparison.Ordinal) ? 1 : 0).ToList();
         }
 
         private async Task<List<FarnellProductDto>> FetchProductsAsync(string relativeUrl)

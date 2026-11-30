@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Procurement.Core.Interfaces;
@@ -90,6 +91,46 @@ namespace Procurement.Tests.Suppliers
             var tape = options.Single(o => o.SupplierPartNumber == "1469669");
             Assert.Equal(PackagingType.CutTape, tape.PackagingType);
             Assert.Equal(10, tape.OrderMultiple);
+        }
+
+        // 30 nov 2026, Leen: "Voor Farnell hebben we vaak 2 nummers in de part-vendor staan bv : 1857008RL/2130069".
+        private class FakeFarnellById : ISupplierHttpClient
+        {
+            private const string Tape = "{\"sku\":\"1469669\",\"unitOfMeasure\":\"EACH\",\"translatedManufacturerPartNumber\":\"X1\",\"brandName\":\"VISHAY\",\"translatedMinimumOrderQuality\":10,\"translatedMultipleQuality\":10,\"stock\":{\"level\":100},\"prices\":[{\"from\":10,\"to\":99,\"cost\":0.0124}]}";
+            public readonly List<string> Asked = new List<string>();
+
+            public Task<string> GetAsync(string relativeUrl)
+            {
+                Asked.Add(System.Uri.UnescapeDataString(relativeUrl));
+                var products = relativeUrl.Contains(System.Uri.EscapeDataString("id:1469669") + "&") || relativeUrl.Contains("manuPartNum") ? Tape : "";
+                return Task.FromResult("{\"premierFarnellPartNumberReturn\":{\"numberOfResults\":1,\"products\":[" + products + "]}}");
+            }
+
+            public Task<string> PostAsync(string relativeUrl, string jsonBody) => throw new System.NotSupportedException();
+        }
+
+        [Fact]
+        public async Task GetPackagingOptions_TwoCodesInOneField_UsesTheCodeFarnellKnows()
+        {
+            var http = new FakeFarnellById();
+            var adapter = new FarnellAdapter(new FarnellOptions { UseMockData = false }, http);
+
+            var options = await adapter.GetPackagingOptionsAsync("9999999RL/1469669", 100);
+
+            Assert.Equal("1469669", Assert.Single(options).SupplierPartNumber);
+            // The base code is asked first, so the re-reel code isn't needed at all.
+            Assert.Contains(http.Asked, a => a.Contains("id:1469669&"));
+            Assert.DoesNotContain(http.Asked, a => a.Contains("id:9999999RL"));
+        }
+
+        [Fact]
+        public async Task GetPackagingOptions_SlashInsideARealCode_IsNotSplit()
+        {
+            var http = new FakeFarnellById();
+            var adapter = new FarnellAdapter(new FarnellOptions { UseMockData = false }, http);
+
+            await Assert.ThrowsAsync<Procurement.Core.Exceptions.SupplierException>(() => adapter.GetPackagingOptionsAsync("BAT-CR2032/VA", 1));
+            Assert.Contains(http.Asked, a => a.Contains("id:BAT-CR2032/VA"));
         }
     }
 }
