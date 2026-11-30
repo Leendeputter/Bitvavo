@@ -2108,3 +2108,8 @@ in hetzelfde pad onder `Logging.FileName`.
   naar het sourcing-log; de gekozen methode, artikeltotaal en eindtotaal naar het audit-event SUPPLIER_ORDER_CREATED.
   Het eindtotaal wordt nu cultuuronafhankelijk gelezen. Verzendkosten zitten (nog) niet in de offers: de
   Product Search API geeft ze niet.
+- **30 nov 2026 — "OP" alleen bij een latere datum.** Leen: "het item wordt nu als OP gemarkeerd in de MAX order,
+  maar dit is een gewone O, (bevestigd en op tijd) geen OP (bevestigd, maar levering komt te laat)". ORDREF_10 kreeg
+  "OP " bij elke andere datum, ook een eerdere (Farnell verzendt vandaag, MAX had 23-08-2027). Nu: "OP " alleen als de
+  bevestigde datum later is dan CURDUE_10 (of de regel al OP was en de datum toen al verzet is); eerder of gelijk is
+  "O ". CURDUE_10 wordt nog steeds op de bevestigde datum gezet.

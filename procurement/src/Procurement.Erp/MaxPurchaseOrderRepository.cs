@@ -467,8 +467,12 @@ namespace Procurement.Erp
 
             var confirmedShipDate = statusLine?.EstimatedShipDate;
             var dateChanged = confirmedShipDate.HasValue && confirmedShipDate.Value.Date != current.CURDUE_10.Date;
+            // "OP" only when the confirmed date is later than the date MAX had (30 nov 2026, Leen: "dit is
+            // een gewone O, (bevestigd en op tijd) geen OP (bevestigd, maar levering komt te laat)").
+            // Earlier is on time. A line already marked OP whose date was moved before stays OP.
+            var late = confirmedShipDate.HasValue && IsLate(confirmedShipDate.Value, current.CURDUE_10, current.ORDREF_10);
 
-            current.ORDREF_10 = BuildConfirmedReference(current.ORDREF_10, dateChanged);
+            current.ORDREF_10 = BuildConfirmedReference(current.ORDREF_10, late);
             if (dateChanged)
                 current.CURDUE_10 = confirmedShipDate.Value;
 
@@ -482,12 +486,16 @@ namespace Procurement.Erp
 
         /// <summary>
         /// ORDREF_10 is char(25). Confirmed convention (user, not guessed): "O " prefix when the
-        /// order is confirmed as originally requested, "OP " when the confirmed leverdatum differs
+        /// order is confirmed on time (same or earlier date), "OP " when the confirmed leverdatum is later
         /// — goes in front of whatever reference text is already there, truncated from the end if it
         /// no longer fits. Idempotent: re-processing a confirmation (e.g. a later re-check that flips
         /// the date verdict) strips any existing "O "/"OP " prefix first instead of stacking a new
         /// one on top of the last run's marker.
         /// </summary>
+        internal static bool IsLate(DateTime confirmedDate, DateTime currentDueDate, string currentReference) =>
+            confirmedDate.Date > currentDueDate.Date
+            || (confirmedDate.Date == currentDueDate.Date && (currentReference ?? "").StartsWith("OP ", StringComparison.Ordinal));
+
         internal static string BuildConfirmedReference(string currentReference, bool dateChanged)
         {
             var existing = currentReference ?? "";

@@ -160,6 +160,21 @@ namespace Procurement.Tests.Erp
             Assert.Equal("OP PROJECT-X", result);
         }
 
+        // 30 nov 2026, Leen: earlier than the MAX date is on time ("O"), only later is "OP".
+        [Fact]
+        public void IsLate_EarlierOrSameDate_IsOnTime()
+        {
+            Assert.False(MaxPurchaseOrderRepository.IsLate(new DateTime(2026, 11, 30), new DateTime(2027, 8, 23), ""));
+            Assert.False(MaxPurchaseOrderRepository.IsLate(new DateTime(2027, 8, 23), new DateTime(2027, 8, 23), "O PROJECT"));
+        }
+
+        [Fact]
+        public void IsLate_LaterDate_OrAlreadyMovedOpLine_IsLate()
+        {
+            Assert.True(MaxPurchaseOrderRepository.IsLate(new DateTime(2027, 9, 1), new DateTime(2027, 8, 23), ""));
+            Assert.True(MaxPurchaseOrderRepository.IsLate(new DateTime(2027, 9, 1), new DateTime(2027, 9, 1), "OP PROJECT"));
+        }
+
         [Fact]
         public void BuildConfirmedReference_ReprocessingAConfirmedLine_DoesNotStackPrefixes()
         {
