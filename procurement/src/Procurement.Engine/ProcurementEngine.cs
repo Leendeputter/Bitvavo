@@ -554,7 +554,9 @@ namespace Procurement.Engine
             var copiesPerLine = new Dictionary<int, List<SupplierOffer>>();
             foreach (var member in group)
             {
-                var copies = templates.Select(t => CopyForLine(t, member, attritionPerLine[member.Id], bundleKey, group.Count, neededTotal)).ToList();
+                // An offer without attrition (whole packages, 30 nov 2026) has none on any line either.
+                var copies = templates.Select(t => CopyForLine(t, member, t.AttritionQuantity == 0 ? 0 : attritionPerLine[member.Id],
+                    bundleKey, group.Count, neededTotal)).ToList();
                 copiesPerLine[member.Id] = copies;
             }
             await _offerRepository.AddRangeAsync(copiesPerLine.Values.SelectMany(c => c).ToList());
@@ -916,12 +918,20 @@ namespace Procurement.Engine
                     continue;
                 }
 
+                // A request of exactly whole packages of this variant (a VPE: full reel, tray, tube) already
+                // has attrition in it (30 nov 2026, Leen: "als mijn request een vpe is dan is er vaak al
+                // rekening gehouden met uitval"), so no extra for it on this offer.
+                var variantAttrition = attritionQuantity > 0 && IsWholePackages(variant, requestedQuantity) ? 0 : attritionQuantity;
+                if (variantAttrition != attritionQuantity)
+                    Log($"Regel {line.Id}: {adapter.SupplierCode} {variant.SupplierPartNumber}: aanvraag {requestedQuantity} = " +
+                        $"{requestedQuantity / variant.PackagingQuantity}x {variant.PackagingType} van {variant.PackagingQuantity}, geen extra voor uitval");
+
                 var offer = BuildVariantOffer(adapter.SupplierCode, line, supplierPartNumber, confidence, policy,
-                    requestedQuantity, attritionQuantity, maxUnitCost, pricing, availability, variant);
+                    requestedQuantity, variantAttrition, maxUnitCost, pricing, availability, variant);
                 offers.Add(offer);
 
                 // Full reels + rest from another variant of this supplier (18 nov 2026).
-                var combination = CombinationOfferBuilder.TryBuild(offer, variant, packagingOptions, neededQuantity,
+                var combination = CombinationOfferBuilder.TryBuild(offer, variant, packagingOptions, requestedQuantity + variantAttrition,
                     policy, originalReelRequired, maxUnitCost);
                 if (combination != null)
                     offers.Add(combination);
@@ -929,6 +939,14 @@ namespace Procurement.Engine
 
             return offers;
         }
+
+        /// <summary>The requested total is exactly 1 or more whole packages of a closed packaging (reel, tray, tube).</summary>
+        public static bool IsWholePackages(SupplierPackagingOption variant, int requestedQuantity) =>
+            variant != null
+            && (variant.PackagingType == PackagingType.OriginalReel || variant.PackagingType == PackagingType.Tray || variant.PackagingType == PackagingType.Tube)
+            && variant.PackagingQuantity > 1
+            && requestedQuantity >= variant.PackagingQuantity
+            && requestedQuantity % variant.PackagingQuantity == 0;
 
         private static SupplierOffer BuildVariantOffer(
             string supplierCode, PurchaseRequestLine line, string supplierPartNumber, MatchConfidence confidence, PackagingPolicy policy,

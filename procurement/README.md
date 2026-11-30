@@ -2126,3 +2126,7 @@ in hetzelfde pad onder `Logging.FileName`.
   rekening gehouden met uitval." Een getypt aantal onder aanvraag + uitval wordt nu gebruikt: de extra voor uitval
   krimpt tot het verschil (per regel, op volgorde) of verdwijnt; nooit onder het aangevraagde totaal (dan wordt het
   aangevraagde totaal gebruikt, met een melding). Een gewone (her)sourcing rekent de uitval weer zoals ingesteld.
+  Daarna (Leen: "Ja, goed idee") ook automatisch: is het aangevraagde totaal precies 1 of meer hele verpakkingen van
+  een offer (OriginalReel, Tray of Tube met PackagingQuantity > 1), dan krijgt dat offer geen extra voor uitval
+  (ProcurementEngine.IsWholePackages; sourcing-log "geen extra voor uitval"). Andere offers van dezelfde regel houden
+  hun uitval. Cut tape, re-reel en bulk tellen niet als verpakking.
