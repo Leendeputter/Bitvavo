@@ -2073,3 +2073,8 @@ in hetzelfde pad onder `Logging.FileName`.
   onleesbaar, dan noemt de fout de stap (bv. POST auth/token), de HTTP-status, Content-Type en Content-Encoding.
   Het web toont bij een leveranciersfout die melding in plaats van alleen de Json.NET-fout. Dit gebeurde bij het
   ophalen van de Farnell-afleveradressen, vóór er een PO in MAX wordt gemaakt.
+- **30 nov 2026 — Farnell Order API: ERR_JWT_TOKEN_EXPIRED.** Leen: "Farnell Order API returned 403:
+  {"errors":[{"errorKey":"ERR_JWT_TOKEN_EXPIRED",...}]}". Het token was net opgehaald, dus vermoedelijk gaat het
+  om de vorm waarin het terug moet. Bij die fout probeert de wrapper eenmalig de andere vorm ("Bearer <jwt>" of
+  het kale token) en daarna eenmalig een nieuw token; de vorm die werkt blijft hangen. Lukt het nog niet, dan staat
+  in de fout de stap plus iat/exp van het token naast de klok van de server (geen geheimen).

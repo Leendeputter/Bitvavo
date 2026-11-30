@@ -186,6 +186,7 @@ namespace Procurement.Suppliers.Farnell.Http
         /// </summary>
         public async Task<string> AuthenticateOrderingAsync(string tradeAccount)
         {
+            _lastTradeAccount = tradeAccount;
             var body = Newtonsoft.Json.JsonConvert.SerializeObject(new { tradeAccount });
             var responseJson = await SendOrderingAsync(HttpMethod.Post, "auth/token", body, jwt: null).ConfigureAwait(false);
             var dto = Deserialize<FarnellAuthTokenResponse>(responseJson);
@@ -203,14 +204,80 @@ namespace Procurement.Suppliers.Farnell.Http
         public Task<string> PostOrderingAsync(string relativeUrl, string jsonBody, string jwt) =>
             SendOrderingAsync(HttpMethod.Post, relativeUrl, jsonBody, jwt);
 
+        // 30 nov 2026, Leen: 403 ERR_JWT_TOKEN_EXPIRED right after a fresh /auth/token. Farnell's docs
+        // don't say how the token goes back, so on that error the other form is tried once
+        // ("Bearer <jwt>" vs. the bare token), then a new token once; the form that works is kept.
+        private bool _bareToken;
+        private string _lastTradeAccount;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _renewedTokens =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+
         private async Task<string> SendOrderingAsync(HttpMethod method, string relativeUrl, string jsonBody, string jwt)
+        {
+            if (jwt != null && _renewedTokens.TryGetValue(jwt, out var renewed)) jwt = renewed;
+
+            var triedOtherForm = false;
+            var triedNewToken = false;
+            while (true)
+            {
+                var (response, body) = await SendOrderingOnceAsync(method, relativeUrl, jsonBody, jwt).ConfigureAwait(false);
+                using (response)
+                {
+                    EnsureReadable("Farnell Order API", method, relativeUrl, response, body);
+
+                    if (jwt != null && IsTokenExpired(response, body))
+                    {
+                        if (!triedOtherForm && !jwt.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                        {
+                            triedOtherForm = true;
+                            _bareToken = !_bareToken;
+                            continue;
+                        }
+                        if (!triedNewToken && !string.IsNullOrEmpty(_lastTradeAccount))
+                        {
+                            triedNewToken = true;
+                            var fresh = await AuthenticateOrderingAsync(_lastTradeAccount).ConfigureAwait(false);
+                            _renewedTokens[jwt] = fresh;
+                            jwt = fresh;
+                            continue;
+                        }
+                        throw new SupplierException(FarnellAdapter.Code, SupplierErrorCode.AuthenticationError,
+                            $"Farnell Order API {method} {relativeUrl.Split('?')[0]} returned {(int)response.StatusCode}: {body} " +
+                            $"({DescribeToken(jwt)}; geprobeerd met en zonder 'Bearer ' en met een nieuw token)");
+                    }
+
+                    if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
+                        response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                    {
+                        throw new SupplierException(FarnellAdapter.Code, SupplierErrorCode.AuthenticationError,
+                            $"Farnell Order API {method} {relativeUrl.Split('?')[0]} returned {(int)response.StatusCode}: {body}");
+                    }
+                    if (response.StatusCode == (System.Net.HttpStatusCode)429)
+                    {
+                        throw new SupplierException(FarnellAdapter.Code, SupplierErrorCode.RateLimit,
+                            "Farnell Order API rate limit exceeded.");
+                    }
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        throw new SupplierException(FarnellAdapter.Code, SupplierErrorCode.UnknownError,
+                            $"Farnell Order API {method} {relativeUrl.Split('?')[0]} returned {(int)response.StatusCode}: {body}");
+                    }
+                    return body;
+                }
+            }
+        }
+
+        private async Task<(HttpResponseMessage Response, string Body)> SendOrderingOnceAsync(HttpMethod method, string relativeUrl, string jsonBody, string jwt)
         {
             using (var request = new HttpRequestMessage(method, relativeUrl))
             {
                 var orderKey = string.IsNullOrWhiteSpace(_options.OrderApiKey) ? _options.ApiKey : _options.OrderApiKey;
                 request.Headers.Add("api_key", orderKey ?? string.Empty);
                 if (jwt != null)
-                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
+                {
+                    var value = jwt.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) || _bareToken ? jwt : "Bearer " + jwt;
+                    request.Headers.TryAddWithoutValidation("Authorization", value);
+                }
                 if (jsonBody != null)
                     request.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
 
@@ -224,28 +291,33 @@ namespace Procurement.Suppliers.Farnell.Http
                     throw new SupplierException(FarnellAdapter.Code, SupplierErrorCode.Timeout,
                         "Could not reach Farnell Order API.", ex);
                 }
-
                 var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                EnsureReadable("Farnell Order API", method, relativeUrl, response, body);
+                return (response, body);
+            }
+        }
 
-                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
-                    response.StatusCode == System.Net.HttpStatusCode.Forbidden)
-                {
-                    throw new SupplierException(FarnellAdapter.Code, SupplierErrorCode.AuthenticationError,
-                        $"Farnell Order API returned {(int)response.StatusCode}: {body}");
-                }
-                if (response.StatusCode == (System.Net.HttpStatusCode)429)
-                {
-                    throw new SupplierException(FarnellAdapter.Code, SupplierErrorCode.RateLimit,
-                        "Farnell Order API rate limit exceeded.");
-                }
-                if (!response.IsSuccessStatusCode)
-                {
-                    throw new SupplierException(FarnellAdapter.Code, SupplierErrorCode.UnknownError,
-                        $"Farnell Order API returned {(int)response.StatusCode}: {body}");
-                }
+        private static bool IsTokenExpired(HttpResponseMessage response, string body) =>
+            (response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            && body != null && body.IndexOf("ERR_JWT_TOKEN_EXPIRED", StringComparison.OrdinalIgnoreCase) >= 0;
 
-                return body;
+        /// <summary>The token's own iat/exp next to this PC's clock, for the error (no secrets: only times).</summary>
+        internal static string DescribeToken(string jwt)
+        {
+            try
+            {
+                var token = jwt.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? jwt.Substring(7) : jwt;
+                var parts = token.Split('.');
+                if (parts.Length < 2) return "token is geen JWT";
+                var payload = parts[1].Replace('-', '+').Replace('_', '/');
+                payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+                var json = Newtonsoft.Json.Linq.JObject.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload)));
+                string Time(string name) => json[name] == null ? "-" :
+                    DateTimeOffset.FromUnixTimeSeconds((long)json[name]).UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss") + " UTC";
+                return $"token iat {Time("iat")}, exp {Time("exp")}, klok hier {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC";
+            }
+            catch (Exception)
+            {
+                return "token niet te lezen";
             }
         }
 
