@@ -687,9 +687,15 @@ namespace Procurement.Suppliers.Farnell
             }
         }
 
+        // Also _ERR_MISSING_ORDERITEMS ("There are no order items for order ...", 30 nov 2026). Farnell has
+        // several ways to say "nothing in it", so any 400/404 on clear counts as empty; a login or
+        // server error (401/403/5xx) still stops the order.
         internal static bool IsNoCartError(SupplierException ex) =>
-            ex.Message.IndexOf("ERR_ORDER_NOT_FOUND", StringComparison.OrdinalIgnoreCase) >= 0
-            || ex.Message.IndexOf("ERR_MASHERY_NO_ORDER", StringComparison.OrdinalIgnoreCase) >= 0;
+            ex.Message.IndexOf("returned 400", StringComparison.Ordinal) >= 0
+            || ex.Message.IndexOf("returned 404", StringComparison.Ordinal) >= 0
+            || ex.Message.IndexOf("ERR_ORDER_NOT_FOUND", StringComparison.OrdinalIgnoreCase) >= 0
+            || ex.Message.IndexOf("ERR_MASHERY_NO_ORDER", StringComparison.OrdinalIgnoreCase) >= 0
+            || ex.Message.IndexOf("ERR_MISSING_ORDERITEMS", StringComparison.OrdinalIgnoreCase) >= 0;
 
         private static string AddItemJson(IEnumerable<SupplierOrderRequestLine> lines) =>
             JsonConvert.SerializeObject(new FarnellAddCartItemRequest

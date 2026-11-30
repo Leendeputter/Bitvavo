@@ -2087,3 +2087,5 @@ in hetzelfde pad onder `Logging.FileName`.
   _ERR_ORDER_NOT_FOUND". Farnell geeft dat (of ERR_MASHERY_NO_ORDER) als er nog geen wagentje is. Alle drie de
   cart/clear-aanroepen (voor de adressen, erna, en aan het begin van de order) gaan nu via ClearCartAsync, die dat
   als geslaagd behandelt.
+  Daarna (Leen: "_ERR_MISSING_ORDERITEMS ... There are no order items for order") geldt elke 400/404 op cart/clear
+  als leeg; 401/403/5xx stoppen nog wel.
