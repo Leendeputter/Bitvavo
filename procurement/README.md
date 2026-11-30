@@ -2007,3 +2007,7 @@ in hetzelfde pad onder `Logging.FileName`.
   opgelost. Daarnaast: het element met hetzelfde symbool wordt gekozen, prijzen mogen in een object verpakt zijn,
   elementen mogen per symbool genummerd zijn, veelvoud/minimum vallen terug op het prijs/voorraad-antwoord, en een
   antwoord zonder elementen komt in het log.
+- **30 nov 2026 — TME: veldnamen vastgezet met het echte antwoord.** Leens log gaf het echte products/data-antwoord:
+  `stock_quantity`, `symbol` en `prices: {elements: [{amount, price}], currency, type: "NET"}`. Voorraad werd niet
+  gelezen (geen `stock_quantity` in de lijst) en de prijzen niet (in een object verpakt). Beide gelezen nu, met een
+  test (TmeAdapterTests) op precies dat antwoord.

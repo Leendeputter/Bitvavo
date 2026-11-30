@@ -272,7 +272,7 @@ namespace Procurement.Suppliers.TME
         private static string SymbolOf(JObject p) => TmeJson.Str(p, "symbol", "tme_symbol");
         private static string MpnOf(JObject p) => TmeJson.Str(p, "original_symbol", "mpn", "manufacturer_symbol", "manufacturer_part_number");
         private static string ManufacturerOf(JObject p) => TmeJson.Str(p, "producer", "manufacturer", "manufacturer_name", "producer_name");
-        private static int StockOf(JObject p) => TmeJson.Int(p, "stock", "amount", "quantity", "in_stock", "available", "stock_amount");
+        private static int StockOf(JObject p) => TmeJson.Int(p, "stock_quantity", "stock", "amount", "quantity", "in_stock", "available", "stock_amount");
         private static int MinAmountOf(JObject p) => TmeJson.Int(p, "min_amount", "minimum_amount", "moq", "minimum_order_quantity");
         private static int MultiplesOf(JObject p) => TmeJson.Int(p, "multiples", "multiplier", "order_multiple");
 
@@ -369,7 +369,7 @@ namespace Procurement.Suppliers.TME
                 SupplierPartNumber = symbol,
                 RequestedQuantity = quantity,
                 UnitPrice = applicable?.UnitPrice ?? 0m,
-                Currency = TmeJson.Str(data, "currency") ?? _options.Currency ?? "EUR",
+                Currency = TmeJson.Str(data, "currency") ?? (TmeJson.Get(data, "prices") is JObject prices ? TmeJson.Str(prices, "currency") : null) ?? _options.Currency ?? "EUR",
                 MinimumOrderQuantity = minAmount > 0 ? minAmount : priceBreaks.FirstOrDefault()?.BreakQuantity ?? 1,
                 OrderMultiple = multiples > 0 ? multiples : 1,
                 PriceBreaks = priceBreaks

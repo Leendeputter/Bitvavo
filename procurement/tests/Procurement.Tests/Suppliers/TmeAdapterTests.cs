@@ -1,4 +1,6 @@
+using System.Linq;
 using System.Threading.Tasks;
+using Procurement.Core.Interfaces;
 using Procurement.Core.Enums;
 using Procurement.Core.Exceptions;
 using Procurement.Core.Models;
@@ -73,6 +75,38 @@ namespace Procurement.Tests.Suppliers
             var ex = await Assert.ThrowsAsync<SupplierException>(() => adapter.CreateOrderAsync(request, "PROC-2026-000003-TME"));
 
             Assert.Equal("TME", ex.SupplierCode);
+        }
+
+        // Real TME API v2 products/data answer for BAT-CR2032/VA (Leen's sourcing log, 30 nov 2026).
+        private class FakeTmeHttp : ISupplierHttpClient
+        {
+            private const string Data = "{\"status\":\"OK\",\"data\":{\"elements\":[{\"stock_quantity\":39239,\"symbol\":\"BAT-CR2032/VA\",\"unit\":{\"id\":\"ST\",\"short_name\":\"pcs\"},\"prices\":{\"elements\":[{\"amount\":20,\"price\":0.363,\"special\":false},{\"amount\":60,\"price\":0.319,\"special\":false},{\"amount\":200,\"price\":0.285,\"special\":false},{\"amount\":800,\"price\":0.246,\"special\":false}],\"tax\":{\"type\":\"VAT\",\"rate\":21.0},\"currency\":\"EUR\",\"type\":\"NET\"},\"deliveries\":null}]}}";
+            private const string Product = "{\"status\":\"OK\",\"data\":{\"elements\":[{\"symbol\":\"BAT-CR2032/VA\",\"original_symbol\":\"6032 101 501\",\"producer\":\"VARTA MICROBATTERY\",\"min_amount\":20,\"multiples\":20}]}}";
+
+            public string LastUrl { get; private set; }
+
+            public Task<string> GetAsync(string relativeUrl)
+            {
+                LastUrl = relativeUrl;
+                return Task.FromResult(relativeUrl.StartsWith("products/data") ? Data : Product);
+            }
+
+            public Task<string> PostAsync(string relativeUrl, string jsonBody) => throw new System.NotSupportedException();
+        }
+
+        [Fact]
+        public async Task GetPackagingOptions_RealMode_ReadsStockAndPricesOfTheV2Answer()
+        {
+            var http = new FakeTmeHttp();
+            var adapter = new TmeAdapter(new TmeOptions { UseMockData = false }, http);
+
+            var option = Assert.Single(await adapter.GetPackagingOptionsAsync("bat-cr2032/VA", 20));
+
+            Assert.Contains("BAT-CR2032%2FVA", http.LastUrl);
+            Assert.Equal(39239, option.AvailableQuantity);
+            Assert.Equal(4, option.PriceBreaks.Count);
+            Assert.Equal(0.363m, option.PriceBreaks.First().UnitPrice);
+            Assert.Equal(20, option.PriceBreaks.First().BreakQuantity);
         }
     }
 }
