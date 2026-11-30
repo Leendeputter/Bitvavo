@@ -2083,3 +2083,7 @@ in hetzelfde pad onder `Logging.FileName`.
   keuze, vóór er iets in MAX komt) zet nu eerst de Farnell-regels van de selectie in het winkelwagentje (zelfde
   bundeling als de order, ProcurementEngine.PreviewOrderLinesAsync), haalt de adressen op en leegt het wagentje
   daarna weer. De order zelf begint zoals voorheen met een leeg wagentje.
+- **30 nov 2026 — Farnell: leeg winkelwagentje legen is geen fout.** Leen: "POST cart/clear returned 400:
+  _ERR_ORDER_NOT_FOUND". Farnell geeft dat (of ERR_MASHERY_NO_ORDER) als er nog geen wagentje is. Alle drie de
+  cart/clear-aanroepen (voor de adressen, erna, en aan het begin van de order) gaan nu via ClearCartAsync, die dat
+  als geslaagd behandelt.

@@ -556,7 +556,7 @@ namespace Procurement.Suppliers.Farnell
 
             var jwt = await orderingClient.AuthenticateOrderingAsync(_options.AccountId).ConfigureAwait(false);
 
-            await orderingClient.PostOrderingAsync("cart/clear", null, jwt).ConfigureAwait(false);
+            await ClearCartAsync(orderingClient, jwt).ConfigureAwait(false);
 
             await orderingClient.PostOrderingAsync("cart/addItem", AddItemJson(request.Lines), jwt)
                 .ConfigureAwait(false);
@@ -652,7 +652,7 @@ namespace Procurement.Suppliers.Farnell
             var filled = false;
             if (lines != null && lines.Count > 0)
             {
-                await orderingClient.PostOrderingAsync("cart/clear", null, jwt).ConfigureAwait(false);
+                await ClearCartAsync(orderingClient, jwt).ConfigureAwait(false);
                 filled = true;
                 await orderingClient.PostOrderingAsync("cart/addItem", AddItemJson(lines), jwt).ConfigureAwait(false);
             }
@@ -664,11 +664,32 @@ namespace Procurement.Suppliers.Farnell
             {
                 if (filled)
                 {
-                    try { await orderingClient.PostOrderingAsync("cart/clear", null, jwt).ConfigureAwait(false); }
+                    try { await ClearCartAsync(orderingClient, jwt).ConfigureAwait(false); }
                     catch (SupplierException) { /* the next order clears it first anyway */ }
                 }
             }
         }
+
+        /// <summary>
+        /// Empties the Farnell cart. An already empty cart is fine (30 nov 2026, Leen: "POST cart/clear
+        /// returned 400: _ERR_ORDER_NOT_FOUND ... an order with that reference number does not exist";
+        /// Farnell answers that, or ERR_MASHERY_NO_ORDER, when there is no cart yet).
+        /// </summary>
+        private static async Task ClearCartAsync(IFarnellOrderingHttpClient orderingClient, string jwt)
+        {
+            try
+            {
+                await orderingClient.PostOrderingAsync("cart/clear", null, jwt).ConfigureAwait(false);
+            }
+            catch (SupplierException ex) when (IsNoCartError(ex))
+            {
+                // Nothing to clear.
+            }
+        }
+
+        internal static bool IsNoCartError(SupplierException ex) =>
+            ex.Message.IndexOf("ERR_ORDER_NOT_FOUND", StringComparison.OrdinalIgnoreCase) >= 0
+            || ex.Message.IndexOf("ERR_MASHERY_NO_ORDER", StringComparison.OrdinalIgnoreCase) >= 0;
 
         private static string AddItemJson(IEnumerable<SupplierOrderRequestLine> lines) =>
             JsonConvert.SerializeObject(new FarnellAddCartItemRequest
