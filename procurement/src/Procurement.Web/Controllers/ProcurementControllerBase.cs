@@ -41,7 +41,24 @@ namespace Procurement.Web.Controllers
             {
                 if (Session["HasBeheerAccess"] is bool cached) return cached;
                 var services = Services;
-                var hasAccess = services != null && Procurement.Services.Options.AppSecretsScreenService.HasAccess(services);
+                if (services == null) return false;
+
+                // MAX's own rights check, limited to 15 s and logged (30 nov 2026: the first page after
+                // login regularly never finished). Without an answer the Beheer menu stays hidden for
+                // this login; App Secrets checks again itself.
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var check = System.Threading.Tasks.Task.Run(() => Procurement.Services.Options.AppSecretsScreenService.HasAccess(services));
+                bool hasAccess;
+                if (check.Wait(TimeSpan.FromSeconds(15)))
+                {
+                    hasAccess = check.Result;
+                    Log.Info("{0}: rechtencheck MAX (MGR User Security) = {1} ({2} ms)", CurrentSession?.UserName, hasAccess, clock.ElapsedMilliseconds);
+                }
+                else
+                {
+                    hasAccess = false;
+                    Log.Error("{0}: rechtencheck MAX (MGR User Security) gaf na 15 s geen antwoord; Beheer-menu verborgen", CurrentSession?.UserName);
+                }
                 Session["HasBeheerAccess"] = hasAccess;
                 return hasAccess;
             }

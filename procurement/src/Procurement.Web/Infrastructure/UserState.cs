@@ -16,6 +16,7 @@ namespace Procurement.Web.Infrastructure
     /// </summary>
     public static class UserState
     {
+        private static readonly NLog.Logger Log = NLog.LogManager.GetLogger("Procurement.Web.UserState");
         private const string SessionKey = "Procurement.Session";
         private const string ServicesKey = "Procurement.Services";
 
@@ -40,8 +41,18 @@ namespace Procurement.Web.Infrastructure
             var context = GetSession(session) ?? throw new InvalidOperationException("Niet ingelogd.");
             if (session[ServicesKey] is ProcurementServices existing) return existing;
             // Built on a pool thread: the constructor blocks on an async database read (fine on the
-            // desktop), which would deadlock on ASP.NET's request context.
-            var services = Task.Run(() => new ProcurementServices(context, WebAppSettings.OrderingEnabled)).GetAwaiter().GetResult();
+            // desktop), which would deadlock on ASP.NET's request context. Logged and limited to 60 s
+            // (30 nov 2026: "start GET /" right after login never ended).
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Log.Info("{0}: services opbouwen...", context.UserName);
+            var build = Task.Run(() => new ProcurementServices(context, WebAppSettings.OrderingEnabled));
+            if (!build.Wait(TimeSpan.FromSeconds(60)))
+            {
+                Log.Error("{0}: services opbouwen gaf na 60 s geen antwoord", context.UserName);
+                throw new TimeoutException("Het opstarten (leveranciers en App Secrets lezen) duurt langer dan 60 s. Ververs de pagina om het opnieuw te proberen.");
+            }
+            var services = build.GetAwaiter().GetResult();
+            Log.Info("{0}: services klaar ({1} ms)", context.UserName, clock.ElapsedMilliseconds);
             session[ServicesKey] = services;
             return services;
         }

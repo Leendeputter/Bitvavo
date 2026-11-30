@@ -1986,3 +1986,8 @@ in hetzelfde pad onder `Logging.FileName`.
   inloggen en alle andere verzoeken van die browser erop. `Global.asax` logt nu "start"/"einde" per verzoek met
   status en duur (logger `Procurement.Web.Requests`), en een waarschuwing als een verzoek langer dan 2 s op een
   ander verzoek van dezelfde browser moest wachten. Zo is het hangende verzoek te vinden.
+- **30 nov 2026 — Eerste pagina na inloggen: stappen gelogd en begrensd.** Leens log: na "einde POST
+  /Account/Login: 302" kwam "start GET /" zonder einde. Op die pagina gebeuren twee dingen voor het eerst: de
+  services van de gebruiker opbouwen (leveranciers en App Secrets lezen) en MAX's rechtencheck (MGR User Security)
+  voor het Beheer-menu. Beide staan nu met hun duur in het log; de rechtencheck stopt na 15 s (Beheer-menu dan
+  verborgen), het opbouwen na 60 s met een melding.
