@@ -36,6 +36,9 @@ namespace Procurement.Suppliers.TME.Http
                 {
                     var inner = Get(obj, "elements") ?? Get(obj, "items") ?? Get(obj, "product_list");
                     if (inner is JArray innerArray) return innerArray.OfType<JObject>().ToList();
+                    // Keyed by symbol: {"BAT-CR2032/VA": {...}} (30 nov 2026, layout still unverified).
+                    if (inner == null && obj.Properties().Any() && obj.Properties().All(p => p.Value is JObject))
+                        return obj.Properties().Select(p => (JObject)p.Value).ToList();
                 }
             }
             return new List<JObject>();
@@ -51,6 +54,16 @@ namespace Procurement.Suppliers.TME.Http
                 var match = obj.Properties().FirstOrDefault(p => Normalize(p.Name) == wanted);
                 if (match != null && match.Value.Type != JTokenType.Null) return match.Value;
             }
+            return null;
+        }
+
+        /// <summary>An array by any of the names, also when it is wrapped in an object ({"list":[...]}).</summary>
+        public static JArray ArrayOf(JObject obj, params string[] names)
+        {
+            var token = Get(obj, names);
+            if (token is JArray array) return array;
+            if (token is JObject wrapper)
+                return (Get(wrapper, "elements", "list", "items", "price_list", "prices") as JArray);
             return null;
         }
 

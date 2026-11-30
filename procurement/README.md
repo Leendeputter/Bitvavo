@@ -2001,3 +2001,9 @@ in hetzelfde pad onder `Logging.FileName`.
   Some characters are not permitted in product symbol. Allowed characters are: A-Z 0-9 ! % / + - .". Het symbool wordt
   nu getrimd en in hoofdletters gezet; bevat het daarna nog andere tekens (spatie, komma), dan faalt alleen dat artikel,
   met een melding welk symbool en welke tekens, zonder TME aan te roepen.
+- **30 nov 2026 — TME: prijs en voorraad ruimer gelezen.** Leen: BAT-CR2032/VA gaf in Procurement €0, voorraad 0 en
+  levertijd 14, terwijl de site 39.259 op voorraad en staffels vanaf 20 stuks toont. De code in Supplier Mapping was
+  "bat-cr2032/VA" (kleine letters), waardoor de prijsvraag met een 400 mislukte; dat is met de vorige wijziging
+  opgelost. Daarnaast: het element met hetzelfde symbool wordt gekozen, prijzen mogen in een object verpakt zijn,
+  elementen mogen per symbool genummerd zijn, veelvoud/minimum vallen terug op het prijs/voorraad-antwoord, en een
+  antwoord zonder elementen komt in het log.

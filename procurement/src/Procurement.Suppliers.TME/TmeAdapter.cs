@@ -214,9 +214,13 @@ namespace Procurement.Suppliers.TME
             if (_recent.TryGetValue(key, out var recent) && DateTime.UtcNow - recent.At < RecentLifetime) return recent.Value;
 
             var root = await GetJsonAsync(Query($"products?symbols[]={Uri.EscapeDataString(symbol)}")).ConfigureAwait(false);
-            var dto = TmeJson.Elements(root).FirstOrDefault();
+            var elements = TmeJson.Elements(root);
+            var dto = elements.FirstOrDefault(e => string.Equals(SymbolOf(e), symbol, StringComparison.OrdinalIgnoreCase)) ?? elements.FirstOrDefault();
             if (dto == null)
+            {
+                Trace?.Invoke("TME product: geen elementen in " + Shorten(root.ToString(Formatting.None)));
                 throw new SupplierException(Code, SupplierErrorCode.ProductNotFound, $"TME found no product for '{symbol}'.");
+            }
             LogOnce("product", dto);
 
             var blocking = TmeJson.Strings(dto, "product_statuses", "statuses", "product_status_list", "status_list")
@@ -241,9 +245,13 @@ namespace Procurement.Suppliers.TME
             var root = await GetJsonAsync(Query(
                 $"products/data?symbols[]={Uri.EscapeDataString(symbol)}&scope[]=prices&scope[]=stock&currency={Uri.EscapeDataString(_options.Currency ?? "EUR")}"))
                 .ConfigureAwait(false);
-            var dto = TmeJson.Elements(root).FirstOrDefault();
+            var elements = TmeJson.Elements(root);
+            var dto = elements.FirstOrDefault(e => string.Equals(SymbolOf(e), symbol, StringComparison.OrdinalIgnoreCase)) ?? elements.FirstOrDefault();
             if (dto == null)
+            {
+                Trace?.Invoke("TME prijs/voorraad: geen elementen in " + Shorten(root.ToString(Formatting.None)));
                 throw new SupplierException(Code, SupplierErrorCode.ProductNotFound, $"TME found no prices for '{symbol}'.");
+            }
             LogOnce("prijs/voorraad", dto);
             _recent[key] = (DateTime.UtcNow, dto);
             return dto;
@@ -256,13 +264,15 @@ namespace Procurement.Suppliers.TME
             if (Trace == null) return;
             var text = element.ToString(Formatting.None);
             if (!_logged.TryAdd(what + "|" + text.GetHashCode(), true)) return;
-            Trace($"TME {what}: {(text.Length > 1500 ? text.Substring(0, 1500) + "..." : text)}");
+            Trace($"TME {what}: {Shorten(text)}");
         }
+
+        private static string Shorten(string text) => text.Length > 1500 ? text.Substring(0, 1500) + "..." : text;
 
         private static string SymbolOf(JObject p) => TmeJson.Str(p, "symbol", "tme_symbol");
         private static string MpnOf(JObject p) => TmeJson.Str(p, "original_symbol", "mpn", "manufacturer_symbol", "manufacturer_part_number");
         private static string ManufacturerOf(JObject p) => TmeJson.Str(p, "producer", "manufacturer", "manufacturer_name", "producer_name");
-        private static int StockOf(JObject p) => TmeJson.Int(p, "stock", "amount", "quantity", "in_stock", "available");
+        private static int StockOf(JObject p) => TmeJson.Int(p, "stock", "amount", "quantity", "in_stock", "available", "stock_amount");
         private static int MinAmountOf(JObject p) => TmeJson.Int(p, "min_amount", "minimum_amount", "moq", "minimum_order_quantity");
         private static int MultiplesOf(JObject p) => TmeJson.Int(p, "multiples", "multiplier", "order_multiple");
 
@@ -313,8 +323,8 @@ namespace Procurement.Suppliers.TME
         /// </summary>
         private static IReadOnlyList<SupplierPackagingOption> MapPackagingOptions(string symbol, JObject product, JObject data, int quantity)
         {
-            var multiples = MultiplesOf(product);
-            var minAmount = MinAmountOf(product);
+            var multiples = MultiplesOf(product) > 0 ? MultiplesOf(product) : MultiplesOf(data);
+            var minAmount = MinAmountOf(product) > 0 ? MinAmountOf(product) : MinAmountOf(data);
             var isReel = multiples >= 1000;
             return new List<SupplierPackagingOption>
             {
@@ -335,12 +345,12 @@ namespace Procurement.Suppliers.TME
 
         private static List<PriceBreak> PriceBreaksOf(JObject data)
         {
-            var list = TmeJson.Get(data, "prices", "price_list") as JArray;
+            var list = TmeJson.ArrayOf(data, "prices", "price_list", "price_breaks");
             var breaks = (list ?? new JArray()).OfType<JObject>()
                 .Select(pb => new PriceBreak
                 {
                     BreakQuantity = TmeJson.Int(pb, "amount", "quantity", "from"),
-                    UnitPrice = TmeJson.Dec(pb, "price_value", "price", "value", "unit_price")
+                    UnitPrice = TmeJson.Dec(pb, "price_value", "price", "value", "unit_price", "net_price", "price_net")
                 })
                 .Where(pb => pb.BreakQuantity > 0 && pb.UnitPrice > 0m)
                 .OrderBy(pb => pb.BreakQuantity)
@@ -352,8 +362,8 @@ namespace Procurement.Suppliers.TME
         {
             var priceBreaks = PriceBreaksOf(data) ?? new List<PriceBreak>();
             var applicable = priceBreaks.LastOrDefault(pb => pb.BreakQuantity <= quantity) ?? priceBreaks.FirstOrDefault();
-            var minAmount = MinAmountOf(product);
-            var multiples = MultiplesOf(product);
+            var minAmount = MinAmountOf(product) > 0 ? MinAmountOf(product) : MinAmountOf(data);
+            var multiples = MultiplesOf(product) > 0 ? MultiplesOf(product) : MultiplesOf(data);
             return new SupplierPricing
             {
                 SupplierPartNumber = symbol,
