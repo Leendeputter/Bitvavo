@@ -1980,3 +1980,9 @@ in hetzelfde pad onder `Logging.FileName`.
   onder meerdere waarschijnlijke namen gezocht en elk TME-product komt één keer in het weblog ("TME product: ...")
   om dat te controleren. Secrets: `TmeToken` = de token van 50 tekens, `TmeApiKey` = het application secret van
   20 tekens (developers.tme.eu). `TmeSignatureTests` (v1) is weg; v2 heeft geen aparte sandbox.
+- **30 nov 2026 — Web: elk verzoek met zijn duur in het log.** Leen: "Inloggen in Procurement gaat nog steeds niet
+  altijd vlekkeloos. Blijft regelmatig 'hangen' na op inlog klikken. Ook opvragen van Purchase request blijft
+  regelmatig hangen." ASP.NET laat per browsersessie één verzoek tegelijk lopen; blijft er één hangen, dan wachten
+  inloggen en alle andere verzoeken van die browser erop. `Global.asax` logt nu "start"/"einde" per verzoek met
+  status en duur (logger `Procurement.Web.Requests`), en een waarschuwing als een verzoek langer dan 2 s op een
+  ander verzoek van dezelfde browser moest wachten. Zo is het hangende verzoek te vinden.

@@ -77,6 +77,41 @@ namespace Procurement.Web
             config.AddRule(WebAppSettings.DebugLogging ? LogLevel.Debug : LogLevel.Info, LogLevel.Fatal, _appTarget, "Procurement.*");
         }
 
+        // Every request with its duration (30 nov 2026, Leen: login and Purchase Requests "blijven
+        // regelmatig hangen"). A "start" without an "einde" is the request that hangs; all later
+        // requests of the same browser wait for it, because ASP.NET runs one request per session
+        // at a time. Static files are left out.
+        private static readonly Logger RequestLog = LogManager.GetLogger("Procurement.Web.Requests");
+        private const string RequestClockKey = "Procurement.RequestClock";
+
+        private static bool IsStaticFile(HttpRequest request)
+        {
+            var path = request.AppRelativeCurrentExecutionFilePath ?? string.Empty;
+            return path.StartsWith("~/Content/", StringComparison.OrdinalIgnoreCase)
+                   || path.StartsWith("~/Scripts/", StringComparison.OrdinalIgnoreCase)
+                   || path.EndsWith(".ico", StringComparison.OrdinalIgnoreCase);
+        }
+
+        protected void Application_BeginRequest()
+        {
+            if (IsStaticFile(Request)) return;
+            Context.Items[RequestClockKey] = System.Diagnostics.Stopwatch.StartNew();
+            RequestLog.Info("start {0} {1}", Request.HttpMethod, Request.RawUrl);
+        }
+
+        protected void Application_PostAcquireRequestState()
+        {
+            // Time spent waiting for the session lock (another request of this browser still running).
+            if (Context.Items[RequestClockKey] is System.Diagnostics.Stopwatch clock && clock.ElapsedMilliseconds > 2000)
+                RequestLog.Warn("{0} {1} wachtte {2} ms op een ander verzoek van dezelfde browser", Request.HttpMethod, Request.RawUrl, clock.ElapsedMilliseconds);
+        }
+
+        protected void Application_EndRequest()
+        {
+            if (!(Context.Items[RequestClockKey] is System.Diagnostics.Stopwatch clock)) return;
+            RequestLog.Info("einde {0} {1}: {2} ({3} ms)", Request.HttpMethod, Request.RawUrl, Response.StatusCode, clock.ElapsedMilliseconds);
+        }
+
         protected void Application_Error()
         {
             var exception = Server.GetLastError();
