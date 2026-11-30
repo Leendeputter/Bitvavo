@@ -189,8 +189,27 @@ namespace Procurement.Suppliers.TME
             return products;
         }
 
+        /// <summary>
+        /// TME accepts only A-Z 0-9 ! % / + - . in a product symbol (30 nov 2026, Leen: 400
+        /// E_INPUT_PARAMS_VALIDATION_ERROR on symbols[0]). Trimmed and upper-cased; a symbol with
+        /// other characters (a space, a comma, an MPN with odd characters from Supplier Mapping)
+        /// fails only this article, with a message saying which symbol.
+        /// </summary>
+        private static string NormalizeSymbol(string symbol)
+        {
+            var normalized = (symbol ?? string.Empty).Trim().ToUpperInvariant();
+            var invalid = normalized.Where(c => !((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || "!%/+-.".IndexOf(c) >= 0))
+                .Distinct().ToList();
+            if (normalized.Length == 0 || invalid.Count > 0)
+                throw new SupplierException(Code, SupplierErrorCode.ProductNotFound,
+                    $"TME-symbool '{symbol}' bevat tekens die TME niet toestaat ({string.Join(" ", invalid.Select(c => c == ' ' ? "spatie" : "'" + c + "'"))}); " +
+                    "pas de code aan in Supplier Mapping.");
+            return normalized;
+        }
+
         private async Task<JObject> FetchProductDetailAsync(string symbol)
         {
+            symbol = NormalizeSymbol(symbol);
             var key = "product|" + symbol;
             if (_recent.TryGetValue(key, out var recent) && DateTime.UtcNow - recent.At < RecentLifetime) return recent.Value;
 
@@ -214,6 +233,7 @@ namespace Procurement.Suppliers.TME
         /// <summary>Prices and stock (scope[]=prices, scope[]=stock).</summary>
         private async Task<JObject> FetchPricesAsync(string symbol)
         {
+            symbol = NormalizeSymbol(symbol);
             var key = "data|" + symbol;
             if (_recent.TryGetValue(key, out var recent) && DateTime.UtcNow - recent.At < RecentLifetime) return recent.Value;
 

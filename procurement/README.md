@@ -1997,3 +1997,7 @@ in hetzelfde pad onder `Logging.FileName`.
   gebundelde UPDATE-statements (PurchaseRequestRepository.SaveMaxRefreshAsync) in plaats van één UPDATE per rij.
   Aanvragen die niet meer in MAX staan gaan in één keer weg (DeleteRangeAsync). Nieuwe logregel "Afstemmen: x
   gewijzigd in MAX, y niet meer in MAX".
+- **30 nov 2026 — TME: symbool opgeschoond.** Leen kreeg bij TME "400 E_INPUT_PARAMS_VALIDATION_ERROR ... symbols[0]:
+  Some characters are not permitted in product symbol. Allowed characters are: A-Z 0-9 ! % / + - .". Het symbool wordt
+  nu getrimd en in hoofdletters gezet; bevat het daarna nog andere tekens (spatie, komma), dan faalt alleen dat artikel,
+  met een melding welk symbool en welke tekens, zonder TME aan te roepen.
