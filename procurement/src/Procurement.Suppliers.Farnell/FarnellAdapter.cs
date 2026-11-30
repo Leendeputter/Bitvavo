@@ -547,7 +547,7 @@ namespace Procurement.Suppliers.Farnell
             if (string.IsNullOrWhiteSpace(_options.AccountId))
             {
                 throw new SupplierException(Code, SupplierErrorCode.AuthenticationError,
-                    "Farnell AccountId (trade account number) is not configured — set it via Instellingen -> Suppliers.");
+                    "Farnell Account ID (jullie Farnell-klantnummer) ontbreekt: vul het in via Settings > Suppliers > FARNELL > Edit Shipping Details... > Account ID, en log daarna opnieuw in.");
             }
             if (request.Lines == null || request.Lines.Count == 0)
             {
@@ -648,7 +648,7 @@ namespace Procurement.Suppliers.Farnell
             if (string.IsNullOrWhiteSpace(_options.AccountId))
             {
                 throw new SupplierException(Code, SupplierErrorCode.AuthenticationError,
-                    "Farnell AccountId (trade account number) is not configured — set it via Instellingen -> Suppliers.");
+                    "Farnell Account ID (jullie Farnell-klantnummer) ontbreekt: vul het in via Settings > Suppliers > FARNELL > Edit Shipping Details... > Account ID, en log daarna opnieuw in.");
             }
 
             var jwt = await orderingClient.AuthenticateOrderingAsync(_options.AccountId).ConfigureAwait(false);
