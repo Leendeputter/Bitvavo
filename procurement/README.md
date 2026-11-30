@@ -2067,3 +2067,9 @@ in hetzelfde pad onder `Logging.FileName`.
   gewone code eerst en de re-reel (RL) daarna; de andere verpakkingen van het artikel komen er via het zoeken op
   fabrikantcode bij, zoals al gebeurde. De koppeling zelf blijft zoals hij uit MAX komt; offers bestellen altijd
   één echte code.
+- **30 nov 2026 — Farnell Order API: onleesbaar antwoord.** Leen: "Ik krijg nu de melding: Unexpected character
+  encountered while parsing value: �. Path '', line 0, position 0." Het antwoord was geen tekst (waarschijnlijk
+  gecomprimeerd). Beide Farnell-clients pakken gzip/deflate nu zelf uit en vragen om JSON. Is een antwoord toch
+  onleesbaar, dan noemt de fout de stap (bv. POST auth/token), de HTTP-status, Content-Type en Content-Encoding.
+  Het web toont bij een leveranciersfout die melding in plaats van alleen de Json.NET-fout. Dit gebeurde bij het
+  ophalen van de Farnell-afleveradressen, vóór er een PO in MAX wordt gemaakt.

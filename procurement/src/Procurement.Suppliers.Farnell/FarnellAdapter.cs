@@ -733,7 +733,7 @@ namespace Procurement.Suppliers.Farnell
             catch (JsonException ex)
             {
                 throw new SupplierException(Code, SupplierErrorCode.UnknownError,
-                    "Could not parse Farnell API response.", ex);
+                    "Could not parse Farnell API response: " + ex.Message + " Begin: " + (json == null ? "(leeg)" : json.Length > 150 ? json.Substring(0, 150) : json), ex);
             }
         }
 

@@ -38,14 +38,47 @@ namespace Procurement.Suppliers.Farnell.Http
         public FarnellHttpClientWrapper(FarnellOptions options)
         {
             _options = options ?? throw new ArgumentNullException(nameof(options));
-            _httpClient = new HttpClient
+            // Farnell may answer gzip/deflate-compressed (30 nov 2026, Leen: "Unexpected character
+            // encountered while parsing value: \uFFFD" on Place Order): unpacked here, and JSON asked for.
+            _httpClient = new HttpClient(NewHandler())
             {
                 BaseAddress = new Uri("https://api.element14.com/")
             };
-            _orderingHttpClient = new HttpClient
+            _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            _orderingHttpClient = new HttpClient(NewHandler())
             {
                 BaseAddress = new Uri("https://api.farnell.com/")
             };
+            _orderingHttpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        }
+
+        private static HttpClientHandler NewHandler() => new HttpClientHandler
+        {
+            AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate
+        };
+
+        /// <summary>
+        /// A body that is no text at all (still compressed in a way we can't unpack, or a binary error
+        /// page) gives a clear error with the step, HTTP status, Content-Type and Content-Encoding,
+        /// instead of Json.NET's "Unexpected character encountered while parsing value".
+        /// </summary>
+        private static void EnsureReadable(string api, HttpMethod method, string relativeUrl, HttpResponseMessage response, string body)
+        {
+            if (string.IsNullOrEmpty(body)) return;
+            var sample = body.Length > 200 ? body.Substring(0, 200) : body;
+            var unreadable = 0;
+            foreach (var c in sample)
+                if (c == '\uFFFD' || (char.IsControl(c) && c != '\r' && c != '\n' && c != '\t'))
+                    unreadable++;
+            if (unreadable == 0) return;
+
+            var contentType = response.Content?.Headers?.ContentType?.ToString() ?? "-";
+            var encoding = response.Content?.Headers?.ContentEncoding == null ? "-" : string.Join(",", response.Content.Headers.ContentEncoding);
+            if (encoding.Length == 0) encoding = "-";
+            var path = relativeUrl.Split('?')[0];
+            throw new SupplierException(FarnellAdapter.Code, SupplierErrorCode.UnknownError,
+                $"{api} {method} {path}: antwoord is geen leesbare tekst (HTTP {(int)response.StatusCode}, Content-Type {contentType}, " +
+                $"Content-Encoding {encoding}, {body.Length} tekens).");
         }
 
         public async Task<string> GetAsync(string relativeUrl)
@@ -78,6 +111,7 @@ namespace Procurement.Suppliers.Farnell.Http
                 }
 
                 var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                EnsureReadable("Farnell API", method, relativeUrl, response, body);
 
                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
                     response.StatusCode == System.Net.HttpStatusCode.Forbidden)
@@ -192,6 +226,7 @@ namespace Procurement.Suppliers.Farnell.Http
                 }
 
                 var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                EnsureReadable("Farnell Order API", method, relativeUrl, response, body);
 
                 if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
                     response.StatusCode == System.Net.HttpStatusCode.Forbidden)
@@ -223,7 +258,7 @@ namespace Procurement.Suppliers.Farnell.Http
             catch (Newtonsoft.Json.JsonException ex)
             {
                 throw new SupplierException(FarnellAdapter.Code, SupplierErrorCode.UnknownError,
-                    "Could not parse Farnell Order API response.", ex);
+                    "Could not parse Farnell Order API response: " + ex.Message + " Begin: " + (json == null ? "(leeg)" : json.Length > 150 ? json.Substring(0, 150) : json), ex);
             }
         }
 

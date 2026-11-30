@@ -98,6 +98,14 @@ namespace Procurement.Web.Controllers
             // command definition. See the inner exception for details." says nothing on its own; the
             // SQL Server error inside it does.
             var message = exception.GetBaseException().Message;
+            // A supplier error says which supplier and which step; its inner exception (e.g. Json.NET's
+            // "Unexpected character encountered...") alone doesn't (30 nov 2026).
+            for (var e = exception; e != null; e = e.InnerException)
+                if (e is Procurement.Core.Exceptions.SupplierException)
+                {
+                    message = e.Message;
+                    break;
+                }
             // The web has no schema check at start-up like the desktop's Program.cs (20 nov 2026: Leen got
             // "Invalid column name 'BundleKey'" in the web on a database the desktop never upgraded).
             if (message.StartsWith("Invalid column name", StringComparison.Ordinal) || message.StartsWith("Invalid object name 'dbo.UniPro_Procurement_", StringComparison.Ordinal))
