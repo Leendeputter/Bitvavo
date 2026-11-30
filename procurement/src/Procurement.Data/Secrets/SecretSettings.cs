@@ -41,6 +41,7 @@ namespace Procurement.Data.Secrets
         public const string FarnellApiKeyName = "FarnellApiKey";
         public const string FarnellCustomerIdName = "FarnellCustomerId";
         public const string FarnellSecretKeyName = "FarnellSecretKey";
+        public const string FarnellOrderApiKeyName = "FarnellOrderApiKey";
         public const string MouserApiKeyName = "MouserApiKey";
         public const string TmeTokenName = "TmeToken";
         public const string TmeApiKeyName = "TmeApiKey";
@@ -59,9 +60,10 @@ namespace Procurement.Data.Secrets
             (DigiKeyClientIdName, "DigiKey Client ID", true),
             (DigiKeyClientSecretName, "DigiKey Client Secret", true),
             (DigiKeyRefreshTokenName, "DigiKey Ordering refresh token", false),
-            (FarnellApiKeyName, "Farnell API Key", true),
+            (FarnellApiKeyName, "Farnell API Key (Product Search: prijs/voorraad)", true),
             (FarnellCustomerIdName, "Farnell Customer ID (contract pricing)", true),
             (FarnellSecretKeyName, "Farnell Secret Key (contract pricing)", true),
+            (FarnellOrderApiKeyName, "Farnell Order API Key (bestellen; leeg = API Key)", true),
             (MouserApiKeyName, "Mouser API Key", true),
             (TmeTokenName, "TME Token (50 tekens, API v2)", true),
             (TmeApiKeyName, "TME Application Secret (20 tekens, API v2)", true),
@@ -79,6 +81,7 @@ namespace Procurement.Data.Secrets
         public string FarnellApiKey => GetSecret(FarnellApiKeyName);
         public string FarnellCustomerId => GetSecret(FarnellCustomerIdName);
         public string FarnellSecretKey => GetSecret(FarnellSecretKeyName);
+        public string FarnellOrderApiKey => GetSecret(FarnellOrderApiKeyName);
         public string MouserApiKey => GetSecret(MouserApiKeyName);
         public string TmeToken => GetSecret(TmeTokenName);
         public string TmeApiKey => GetSecret(TmeApiKeyName);

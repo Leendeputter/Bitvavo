@@ -147,6 +147,9 @@ namespace Procurement.Services
                 // Contract pricing (27 nov 2026): both empty = list prices, as before.
                 CustomerId = Secret(farnellSupplier, () => Secrets.FarnellCustomerId),
                 SecretKey = Secret(farnellSupplier, () => Secrets.FarnellSecretKey),
+                // 30 nov 2026: Farnell issues a separate key for the Order API; the search key
+                // answers 403 "Developer Inactive" otherwise (and vice versa).
+                OrderApiKey = Secret(farnellSupplier, () => Secrets.FarnellOrderApiKey),
                 IsSandbox = farnellSupplier?.IsSandbox ?? true,
                 UseMockData = farnellSupplier?.UseMockData ?? true,
                 // Farnell's Order API "tradeAccount" — confirmed by the user (21 okt 2026) to be

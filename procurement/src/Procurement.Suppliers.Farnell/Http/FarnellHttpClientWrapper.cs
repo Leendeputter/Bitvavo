@@ -147,11 +147,8 @@ namespace Procurement.Suppliers.Farnell.Http
         /// documented success response is {"Authorization": "string"} — that string is the JWT to
         /// pass as a bearer token on every subsequent ordering call.
         ///
-        /// Assumes the Order API's "api_key" header is the same FarnellOptions.ApiKey already used
-        /// for the Product Search API — unconfirmed, since the docs repeatedly point at a separate
-        /// "Order API Registration" page without saying whether that issues a new key or reuses the
-        /// existing one. Cheap to fix later (one line) once that's confirmed against a real account;
-        /// a wrong key here just fails fast with a 401, not a silent/wrong order.
+        /// The Order API's "api_key" header uses FarnellOptions.OrderApiKey (a separate key from
+        /// Farnell's Order API registration, confirmed 30 nov 2026), falling back to ApiKey when empty.
         /// </summary>
         public async Task<string> AuthenticateOrderingAsync(string tradeAccount)
         {
@@ -176,7 +173,8 @@ namespace Procurement.Suppliers.Farnell.Http
         {
             using (var request = new HttpRequestMessage(method, relativeUrl))
             {
-                request.Headers.Add("api_key", _options.ApiKey ?? string.Empty);
+                var orderKey = string.IsNullOrWhiteSpace(_options.OrderApiKey) ? _options.ApiKey : _options.OrderApiKey;
+                request.Headers.Add("api_key", orderKey ?? string.Empty);
                 if (jwt != null)
                     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
                 if (jsonBody != null)

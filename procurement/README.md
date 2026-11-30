@@ -2048,3 +2048,7 @@ in hetzelfde pad onder `Logging.FileName`.
   Geplaatst (ordernummer leverancier naar MAX Purchase_Order_Code.CONFRM_16, optioneel met bevestigde leverdatum
   per regel) en Annuleren. E-mail en PDF versturen we zelf vanuit MAX. Upgrade-script:
   procurement-upgrade-2026-11-30-bestelmethode.sql (de desktop maakt het ook bij het opstarten).
+- **30 nov 2026 — Aparte Farnell Order API Key.** Leen: "Bij Farnell krijg ik nu deze melding: FARNELL: prijs/voorraad
+  ophalen mislukt: Farnell API returned 403: Developer Inactive. Ik heb de nieuwe API key voor ordering ingevoerd".
+  De ordering-key stond in het secret van de zoek-API. Nieuw App Secret "Farnell Order API Key"; het "api_key"-header
+  van de Order API gebruikt die (leeg = de gewone API Key). "Farnell API Key" blijft de Product Search-key.

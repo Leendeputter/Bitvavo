@@ -10,6 +10,13 @@ namespace Procurement.Suppliers.Farnell
         public string ApiKey { get; set; }
 
         /// <summary>
+        /// Key for the Order API ("api_key" header), registered separately at Farnell (30 nov 2026:
+        /// putting the ordering key in ApiKey made product search answer 403 "Developer Inactive").
+        /// Empty = fall back to ApiKey.
+        /// </summary>
+        public string OrderApiKey { get; set; }
+
+        /// <summary>
         /// Contract pricing (27 nov 2026, Leen got these from Farnell): with both filled in, every
         /// product search is signed (userInfo.customerId/timestamp/signature) and Farnell answers with
         /// the account's own prices. Empty = list prices. From App Secrets, never from config.
