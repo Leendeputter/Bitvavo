@@ -2034,3 +2034,9 @@ in hetzelfde pad onder `Logging.FileName`.
   de offers van deze regel met die code tonen Verified. Rejected: na bevestiging afgewezen zoals hierboven; de offers
   tonen Rejected. Direct opgeslagen, zonder opnieuw te sourcen (Leen: "Er wordt nu automatisch opnieuw gesourced als
   ik een regel Reject. Dat is niet nodig."). Audit: MAPPING_VERIFIED / MAPPING_REJECTED.
+- **30 nov 2026 — Afgewezen codes ook als verpakkingsvariant overgeslagen.** Leen: "ALs ik verschillende keren een
+  regel op reject zet komt bijsourcing na een paar keer toch weer hetzelfde artikel in de offers bij Digikey, terwijl
+  die rejected zijn." De afgewezen codes werden alleen bij het zoeken overgeslagen; een andere code van hetzelfde
+  artikel (bv. DKR) bracht ze als verpakkingsvarianten (CT, TR) terug. BuildOffersAsync laat afgewezen codes nu ook
+  daar weg (log: "afgewezen variant(en) overgeslagen"). De afgewezen lijst geldt altijd, niet alleen zolang de
+  koppeling op Rejected staat; Verified (dropdown of knop) en Change Supplier Part Number halen een code er weer af.

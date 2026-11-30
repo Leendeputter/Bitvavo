@@ -680,14 +680,15 @@ namespace Procurement.Engine
             // Rejected in Supplier Mapping (30 nov 2026, Leen: a wrong DigiKey match, "kun je die
             // specifiek voor die afgewezen code overslaan? Mogelijk zijn andere matches wel correct"):
             // search again, but never pick a code rejected for this mapping.
-            var rejectedCodes = existing != null && existing.MatchConfidence == MatchConfidence.Rejected
+            var rejectedCodes = existing != null
                 ? await _mappingRepository.GetRejectedCodesAsync(existing.Id)
                 : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (existing != null && existing.MatchConfidence == MatchConfidence.Rejected && !string.IsNullOrWhiteSpace(existing.SupplierPartNumber))
                 rejectedCodes.Add(existing.SupplierPartNumber.Trim());
             bool IsUsable(SupplierProduct p) => !string.IsNullOrWhiteSpace(p.SupplierPartNumber) && !rejectedCodes.Contains(p.SupplierPartNumber.Trim());
 
-            var hasUsableMapping = existing != null && existing.MatchConfidence != MatchConfidence.Rejected && !string.IsNullOrWhiteSpace(existing.SupplierPartNumber);
+            var hasUsableMapping = existing != null && existing.MatchConfidence != MatchConfidence.Rejected
+                && !rejectedCodes.Contains((existing.SupplierPartNumber ?? string.Empty).Trim()) && !string.IsNullOrWhiteSpace(existing.SupplierPartNumber);
             if (hasUsableMapping)
                 return (adapter, existing.SupplierPartNumber, existing.MatchConfidence);
 
@@ -855,6 +856,20 @@ namespace Procurement.Engine
             IReadOnlyList<SupplierPackagingOption> packagingOptions = new List<SupplierPackagingOption>();
             if (adapter.Capabilities.Packaging == CapabilityStatus.Supported)
                 packagingOptions = await adapter.GetPackagingOptionsAsync(supplierPartNumber, neededQuantity);
+
+            // A rejected code never comes back as a packaging variant of another code either (30 nov 2026,
+            // Leen: after a few rejects at DigiKey the same article returned: A104034DKR-ND's variants are
+            // the rejected A104034CT-ND and A104034TR-ND).
+            var rejectedCodes = await _mappingRepository.GetRejectedCodesAsync(line.ErpArticleId, adapter.SupplierCode);
+            if (rejectedCodes.Count > 0 && packagingOptions != null && packagingOptions.Count > 0)
+            {
+                var kept = packagingOptions.Where(o => o == null || !rejectedCodes.Contains((o.SupplierPartNumber ?? string.Empty).Trim())).ToList();
+                if (kept.Count < packagingOptions.Count)
+                    Log($"Regel {line.Id}: {adapter.SupplierCode} afgewezen variant(en) overgeslagen: " +
+                        string.Join(", ", packagingOptions.Where(o => o != null && !kept.Contains(o)).Select(o => o.SupplierPartNumber)));
+                if (kept.Count == 0) return new List<SupplierOffer>();
+                packagingOptions = kept;
+            }
 
             var variants = packagingOptions != null && packagingOptions.Count > 0
                 ? packagingOptions.ToList()

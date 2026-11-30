@@ -67,16 +67,47 @@ namespace Procurement.Data.Repositories
         /// <summary>Audit event of Supplier Mapping's Reject; its RequestPayload is the rejected code (30 nov 2026).</summary>
         public const string RejectedEvent = "MAPPING_REJECTED";
 
-        /// <summary>Every code rejected for this mapping, upper-case, so a new search can skip them.</summary>
+        private static readonly string[] AcceptedEvents = { "MAPPING_VERIFIED", "MAPPING_PART_NUMBER_CHANGED" };
+
+        /// <summary>
+        /// Every code rejected for this mapping and not verified again since, so neither a new search nor
+        /// the packaging variants pick them (30 nov 2026). A later Verified/Change Supplier Part Number of
+        /// a code (ResponsePayload "SupplierPartNumber=...") takes it off the list again.
+        /// </summary>
         public Task<HashSet<string>> GetRejectedCodesAsync(int mappingId) => _context.RunGuardedAsync(async () =>
         {
             var id = mappingId.ToString();
-            var codes = await _context.ProcurementEvents
-                .Where(e => e.EntityType == "SupplierProductMapping" && e.EntityId == id && e.EventType == RejectedEvent && e.RequestPayload != null)
-                .Select(e => e.RequestPayload)
+            var events = await _context.ProcurementEvents
+                .Where(e => e.EntityType == "SupplierProductMapping" && e.EntityId == id &&
+                    (e.EventType == RejectedEvent || AcceptedEvents.Contains(e.EventType)))
+                .OrderBy(e => e.Timestamp).ThenBy(e => e.Id)
+                .Select(e => new { e.EventType, e.RequestPayload, e.ResponsePayload })
                 .ToListAsync();
-            return new HashSet<string>(codes.Select(c => c.Trim()), StringComparer.OrdinalIgnoreCase);
+
+            var rejected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            const string prefix = "SupplierPartNumber=";
+            foreach (var e in events)
+            {
+                if (e.EventType == RejectedEvent)
+                {
+                    if (!string.IsNullOrWhiteSpace(e.RequestPayload)) rejected.Add(e.RequestPayload.Trim());
+                }
+                else if (e.ResponsePayload != null && e.ResponsePayload.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    rejected.Remove(e.ResponsePayload.Substring(prefix.Length).Trim());
+                }
+            }
+            return rejected;
         });
+
+        /// <summary>The rejected codes of the mapping for this article and supplier; empty without one.</summary>
+        public async Task<HashSet<string>> GetRejectedCodesAsync(string erpArticleId, string supplierCode)
+        {
+            var mapping = await FindAsync(erpArticleId, supplierCode);
+            return mapping == null
+                ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                : await GetRejectedCodesAsync(mapping.Id);
+        }
 
         public Task UpdateConfidenceAsync(int id, MatchConfidence confidence) => _context.RunGuardedAsync(async () =>
         {

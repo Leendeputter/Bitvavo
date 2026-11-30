@@ -59,8 +59,15 @@ namespace Procurement.Services.Options
             }).ToList();
         }
 
-        public Task MarkVerifiedAsync(int mappingId) =>
-            _services.SupplierProductMappingRepository.UpdateConfidenceAsync(mappingId, MatchConfidence.Verified);
+        public async Task MarkVerifiedAsync(int mappingId)
+        {
+            var mapping = await _services.SupplierProductMappingRepository.GetByIdAsync(mappingId);
+            if (mapping == null) return;
+            await _services.SupplierProductMappingRepository.UpdateConfidenceAsync(mappingId, MatchConfidence.Verified);
+            // Takes this code off the rejected list (30 nov 2026).
+            await _services.AuditLogger.LogAsync("SupplierProductMapping", mappingId.ToString(), "MAPPING_VERIFIED", "Success",
+                supplierCode: mapping.SupplierCode, responsePayload: $"SupplierPartNumber={mapping.SupplierPartNumber}", userOrSystem: _services.Session.UserName);
+        }
 
         /// <summary>
         /// The mapping's code is a wrong match (30 nov 2026, Leen: "kun je die specifiek voor die afgewezen
