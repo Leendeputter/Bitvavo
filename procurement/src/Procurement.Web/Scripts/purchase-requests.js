@@ -47,7 +47,7 @@
         { key: 'SupplierCode', header: 'Supplier', width: 75 },
         { key: 'SupplierPartNumber', header: 'Supplier Part Number', width: 225 },
         // A dropdown (30 nov 2026, Leen: "Is het niet makkelijker om van de kolom Match een dropdown te maken?"):
-        // Verified keeps this code for the article, Rejected never picks it again and sources anew.
+        // Verified keeps this code for the article, Rejected never picks it again. Saved at once; no re-sourcing.
         { key: 'MatchConfidence', header: 'Match', width: 90, type: 'choice', options: function () { return ['Verified', 'Rejected']; } },
         { key: 'OfferedQuantity', header: 'Quantity', width: 85, type: 'integer', editable: true },
         { key: 'AttritionQuantity', header: 'Extra uitval', width: 85, type: 'integer' },
@@ -95,9 +95,9 @@
         var code = offer.SupplierCode + ' ' + offer.SupplierPartNumber;
         var ask = match === 'Rejected'
             ? P.confirm('Reject code', code + ' is geen goede match voor ' + ((request && request.PartID) || 'dit artikel') + '.\n\n' +
-                'Deze code wordt bij sourcing nooit meer gekozen; andere matches van ' + offer.SupplierCode + ' wel. ' +
-                'De aanvraag wordt daarna opnieuw gesourced. Terugdraaien kan in Supplier Mapping met "Change Supplier Part Number".',
-                'Reject en sourcen')
+                'Deze code wordt bij een volgende sourcing nooit meer gekozen; andere matches van ' + offer.SupplierCode + ' wel. ' +
+                'Terugdraaien: zet Match weer op Verified, of gebruik "Change Supplier Part Number" in Supplier Mapping.',
+                'Reject')
             : Promise.resolve(true);
         ask.then(function (ok) {
             if (!ok) { loadOffers(); return; }

@@ -333,9 +333,10 @@ namespace Procurement.Services.PurchaseRequests
         /// The Match dropdown in the offer list (30 nov 2026, Leen: "Is het niet makkelijker om van de kolom
         /// Match een dropdown te maken? Dan kun je daar eventueel ook gelijk regels op Verified zetten, ook al
         /// bestel je ze op dat moment misschien niet bij die leverancier").
-        /// Verified: this code becomes the article's verified mapping at that supplier, and this line's
-        /// offers with that code show Verified. Rejected: the code is never picked again; the caller
-        /// sources the request again (Resource) so another match can come in.
+        /// Verified: this code becomes the article's verified mapping at that supplier. Rejected: the code
+        /// is never picked again by a later sourcing (Leen, 30 nov 2026: no automatic re-sourcing, "Dat
+        /// doe ik wel handmatig als het nodig is"). Either way this line's offers with that code show the
+        /// new value, saved at once.
         /// </summary>
         public async Task<(string Status, bool Resource)> SetOfferMatchAsync(int lineId, int offerId, string match)
         {
@@ -347,22 +348,28 @@ namespace Procurement.Services.PurchaseRequests
             var mappings = new Options.SupplierMappingScreenService(_services);
             var code = $"{offer.SupplierCode} {offer.SupplierPartNumber}";
 
+            MatchConfidence confidence;
+            string status;
             if (string.Equals(match, nameof(MatchConfidence.Rejected), StringComparison.OrdinalIgnoreCase))
             {
                 await mappings.RejectCodeAsync(line.ErpArticleId, offer.SupplierCode, offer.SupplierPartNumber);
-                return ($"{code} afgewezen voor {line.ErpArticleId}.", true);
+                confidence = MatchConfidence.Rejected;
+                status = $"{code} afgewezen voor {line.ErpArticleId}; de volgende sourcing kiest deze code niet meer.";
             }
-            if (string.Equals(match, nameof(MatchConfidence.Verified), StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(match, nameof(MatchConfidence.Verified), StringComparison.OrdinalIgnoreCase))
             {
                 await mappings.VerifyCodeAsync(line.ErpArticleId, offer.SupplierCode, offer.SupplierPartNumber);
-                // The offers are tracked by the shared context: one save writes the new confidence.
-                foreach (var same in offers.Where(o => o.SupplierCode == offer.SupplierCode &&
-                    string.Equals(o.SupplierPartNumber, offer.SupplierPartNumber, StringComparison.OrdinalIgnoreCase)))
-                    same.MatchConfidence = MatchConfidence.Verified;
-                await _services.PurchaseRequestRepository.SaveAsync();
-                return ($"{code} is nu Verified voor {line.ErpArticleId}.", false);
+                confidence = MatchConfidence.Verified;
+                status = $"{code} is nu Verified voor {line.ErpArticleId}.";
             }
-            throw new InvalidOperationException($"Onbekende match '{match}'.");
+            else throw new InvalidOperationException($"Onbekende match '{match}'.");
+
+            // The offers are tracked by the shared context: one save writes the new confidence.
+            foreach (var same in offers.Where(o => o.SupplierCode == offer.SupplierCode &&
+                string.Equals(o.SupplierPartNumber, offer.SupplierPartNumber, StringComparison.OrdinalIgnoreCase)))
+                same.MatchConfidence = confidence;
+            await _services.PurchaseRequestRepository.SaveAsync();
+            return (status, false);
         }
 
         public async Task<IReadOnlyList<RequestRow>> BuildRowsAsync(IReadOnlyList<PurchaseRequest> requests)

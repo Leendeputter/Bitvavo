@@ -2031,5 +2031,6 @@ in hetzelfde pad onder `Logging.FileName`.
   eventueel ook gelijk regels op Verified zetten, ook al bestel je ze op dat moment misschien niet bij die
   leverancier". De kolom Match is nu een keuzelijst (huidige waarde, Verified, Rejected; grid-kolomtype "choice").
   Verified: de code wordt de geverifieerde koppeling van het artikel bij die leverancier (maakt hem zo nodig aan) en
-  de offers van deze regel met die code tonen Verified. Rejected: na bevestiging afgewezen zoals hierboven en de
-  aanvraag wordt opnieuw gesourced. Audit: MAPPING_VERIFIED / MAPPING_REJECTED.
+  de offers van deze regel met die code tonen Verified. Rejected: na bevestiging afgewezen zoals hierboven; de offers
+  tonen Rejected. Direct opgeslagen, zonder opnieuw te sourcen (Leen: "Er wordt nu automatisch opnieuw gesourced als
+  ik een regel Reject. Dat is niet nodig."). Audit: MAPPING_VERIFIED / MAPPING_REJECTED.
