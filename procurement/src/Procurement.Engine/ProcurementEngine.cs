@@ -1235,6 +1235,24 @@ namespace Procurement.Engine
             await _auditLogger.LogAsync("PurchaseOrder", result.SupplierOrderNumber ?? erpPoNumber, "SUPPLIER_ORDER_CREATED",
                 "Success", supplierCode, responsePayload: $"Status={result.Status}; OrderTotal={result.OrderTotal} {result.Currency}");
 
+            // The supplier's order number in MAX's Confirming field (Purchase_Order_Code.CONFRM_16), the
+            // same as "Geplaatst" does for a manual order (30 nov 2026, Leen: "Ik krijg alleen geen gegevens
+            // terug van Farnell in het veld Confirming"). The order is placed already, so a failure here
+            // is only logged.
+            if (!string.IsNullOrEmpty(result.SupplierOrderNumber))
+            {
+                purchaseOrder.SupplierOrderNumber = result.SupplierOrderNumber;
+                try
+                {
+                    await _erp.RecordSupplierOrderNumberAsync(purchaseOrder);
+                }
+                catch (Exception ex)
+                {
+                    await _auditLogger.LogAsync("PurchaseOrder", erpPoNumber, "ERP_SUPPLIER_ORDER_NUMBER_FAILED", "Error", supplierCode,
+                        requestPayload: $"SupplierOrderNumber={result.SupplierOrderNumber}", error: ex.GetBaseException().Message, userOrSystem: user);
+                }
+            }
+
             await _erp.UpdatePurchaseOrderStatusAsync(erpPoNumber, result.Status.ToString());
             placed.PlacedAutomatically = true;
             placed.SupplierOrderNumber = result.SupplierOrderNumber;

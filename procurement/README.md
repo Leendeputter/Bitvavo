@@ -2089,3 +2089,8 @@ in hetzelfde pad onder `Logging.FileName`.
   als geslaagd behandelt.
   Daarna (Leen: "_ERR_MISSING_ORDERITEMS ... There are no order items for order") geldt elke 400/404 op cart/clear
   als leeg; 401/403/5xx stoppen nog wel.
+- **30 nov 2026 — Ordernummer van een API-order naar MAX Confirming.** Leen: "OK, de order is geplaatst bij Farnell
+  en in MAX. Ik krijg alleen geen gegevens terug van Farnell in het veld Confirming." Na een geslaagde API-order
+  (Farnell orderReference, DigiKey/Mouser ordernummer) schrijft de engine dat nummer nu naar
+  Purchase_Order_Code.CONFRM_16 (max. 15 tekens), net als "Geplaatst" bij een handmatige order. Mislukt dat, dan
+  staat de order er wel en komt er een audit-event ERP_SUPPLIER_ORDER_NUMBER_FAILED.
