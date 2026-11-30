@@ -331,7 +331,9 @@ namespace Procurement.Suppliers.TME
                 new SupplierPackagingOption
                 {
                     SupplierPartNumber = symbol,
-                    PackagingType = isReel ? PackagingType.OriginalReel : PackagingType.CutTape,
+                    // TME's answer says nothing about tape, so per piece is Bulk, not cut tape (30 nov 2026,
+                    // Leen: a CR2032 battery showed CutTape; TME packs it in trays and bags).
+                    PackagingType = isReel ? PackagingType.OriginalReel : PackagingType.Bulk,
                     PackagingQuantity = isReel ? multiples : 1,
                     ReelType = isReel ? Core.Enums.ReelType.ManufacturerOriginal : (Core.Enums.ReelType?)null,
                     ReelingFee = 0m,

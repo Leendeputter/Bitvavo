@@ -2011,3 +2011,7 @@ in hetzelfde pad onder `Logging.FileName`.
   `stock_quantity`, `symbol` en `prices: {elements: [{amount, price}], currency, type: "NET"}`. Voorraad werd niet
   gelezen (geen `stock_quantity` in de lijst) en de prijzen niet (in een object verpakt). Beide gelezen nu, met een
   test (TmeAdapterTests) op precies dat antwoord.
+- **30 nov 2026 — Farnell/TME: los per stuk is Bulk, niet CutTape.** Leen: "Ik zie ook Cuttape staan in de packaging
+  in offers, Is dat logisch?" (een CR2032-batterij). CutTape was de standaard voor alles wat geen reel was. Farnell:
+  alleen CutTape als unitOfMeasure "TAPE" of "REEL" noemt of als hetzelfde artikel ook een (re-)reelcode heeft,
+  anders Bulk. TME: zonder reel altijd Bulk (het antwoord zegt niets over tape).

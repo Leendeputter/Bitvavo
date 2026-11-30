@@ -211,6 +211,11 @@ namespace Procurement.Suppliers.Farnell
                     reReel.OrderMultiple = baseOption.OrderMultiple;
             }
 
+            // A per-piece code of a part that also comes on a (re-)reel is cut from that tape.
+            if (options.Any(o => o.PackagingType == PackagingType.OriginalReel || o.PackagingType == PackagingType.ReReel))
+                foreach (var loose in options.Where(o => o.PackagingType == PackagingType.Bulk))
+                    loose.PackagingType = PackagingType.CutTape;
+
             return options;
         }
 
@@ -387,7 +392,14 @@ namespace Procurement.Suppliers.Farnell
             }
             else
             {
-                option.PackagingType = PackagingType.CutTape;
+                // Cut tape only when Farnell says tape or reel ("EACH (SUPPLIED ON CUT TAPE FROM REEL)");
+                // otherwise loose pieces, e.g. a CR2032 battery "PER STUK" (30 nov 2026, Leen: "Ik zie
+                // ook Cuttape staan in de packaging in offers, Is dat logisch?"). GetAllPackagingsAsync
+                // still makes it cut tape when the same part also has a reel code.
+                var unit = dto.UnitOfMeasure ?? string.Empty;
+                option.PackagingType = unit.IndexOf("TAPE", StringComparison.OrdinalIgnoreCase) >= 0 || unit.IndexOf("REEL", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? PackagingType.CutTape
+                    : PackagingType.Bulk;
                 option.PackagingQuantity = 1;
             }
 
