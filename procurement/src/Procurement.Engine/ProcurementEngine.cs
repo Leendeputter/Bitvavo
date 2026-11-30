@@ -1239,12 +1239,46 @@ namespace Procurement.Engine
             // same as "Geplaatst" does for a manual order (30 nov 2026, Leen: "Ik krijg alleen geen gegevens
             // terug van Farnell in het veld Confirming"). The order is placed already, so a failure here
             // is only logged.
+            //
+            // A supplier without an order-status API (Farnell) never sends a confirmation later, so its
+            // ship date comes from the offer right away (30 nov 2026, Leen: "De inkooporder in MAX staat
+            // nu op 23-08-2027, maar Farnell geeft aan verzending zelfde dag"): today when in stock,
+            // otherwise today + the offer's lead time, written like a confirmation (CURDUE_10 and the
+            // "O "/"OP " marking in ORDREF_10). Suppliers with a status API get theirs from
+            // "Process Order Confirmations" as before.
             if (!string.IsNullOrEmpty(result.SupplierOrderNumber))
             {
                 purchaseOrder.SupplierOrderNumber = result.SupplierOrderNumber;
                 try
                 {
-                    await _erp.RecordSupplierOrderNumberAsync(purchaseOrder);
+                    if (adapter.Capabilities.OrderStatus != CapabilityStatus.Supported)
+                    {
+                        var withLines = await _purchaseOrderRepository.GetByIdAsync(purchaseOrder.Id) ?? purchaseOrder;
+                        withLines.SupplierOrderNumber = result.SupplierOrderNumber;
+                        var today = DateTime.Today;
+                        var confirmation = new SupplierOrderStatus
+                        {
+                            SupplierOrderNumber = result.SupplierOrderNumber,
+                            Status = PurchaseOrderStatus.Confirmed,
+                            ConfirmedAt = DateTime.UtcNow,
+                            Lines = (withLines.Lines ?? new List<PurchaseOrderLine>())
+                                .GroupBy(l => l.SupplierPartNumber)
+                                .Select(g => new SupplierOrderStatusLine
+                                {
+                                    SupplierPartNumber = g.Key,
+                                    ConfirmedQuantity = g.Sum(l => l.Quantity),
+                                    EstimatedShipDate = today.AddDays(LeadTimeDaysFor(items, g.Key))
+                                }).ToList()
+                        };
+                        await _erp.ApplyOrderConfirmationAsync(withLines, confirmation);
+                        await _auditLogger.LogAsync("PurchaseOrder", erpPoNumber, "SUPPLIER_ORDER_DATE_FROM_OFFER", "Success", supplierCode,
+                            responsePayload: string.Join(", ", confirmation.Lines.Select(l => $"{l.SupplierPartNumber}={l.EstimatedShipDate:yyyy-MM-dd}")),
+                            userOrSystem: user);
+                    }
+                    else
+                    {
+                        await _erp.RecordSupplierOrderNumberAsync(purchaseOrder);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -1257,6 +1291,17 @@ namespace Procurement.Engine
             placed.PlacedAutomatically = true;
             placed.SupplierOrderNumber = result.SupplierOrderNumber;
             return placed;
+        }
+
+        /// <summary>Lead time of the offer(s) a part number was ordered from; 0 (in stock) when unknown.</summary>
+        private static int LeadTimeDaysFor(List<(PurchaseRequestLine Line, SupplierOffer Offer)> items, string supplierPartNumber)
+        {
+            var days = items
+                .Where(i => i.Offer.SupplierPartNumber == supplierPartNumber || i.Offer.RemainderSupplierPartNumber == supplierPartNumber)
+                .Select(i => i.Offer.LeadTimeDays)
+                .DefaultIfEmpty(0)
+                .Max();
+            return Math.Max(0, days);
         }
 
         /// <summary>
