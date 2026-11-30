@@ -329,6 +329,21 @@ namespace Procurement.Services.PurchaseRequests
                           $"({string.Join(", ", offered.Select(q => q.ToString("N0")))})." : null);
         }
 
+        /// <summary>
+        /// Rejects an offer's order code for the line's article (30 nov 2026, Leen: reject straight from
+        /// the offer list). The caller sources the request again, so another match can come in.
+        /// Returns "SUPPLIER code" for the status line.
+        /// </summary>
+        public async Task<string> RejectOfferCodeAsync(int lineId, int offerId)
+        {
+            var line = await _services.PurchaseRequestRepository.GetLineByIdAsync(lineId)
+                ?? throw new InvalidOperationException("Deze regel bestaat niet meer.");
+            var offer = (await _services.Engine.GetOffersForLineAsync(lineId)).FirstOrDefault(o => o.Id == offerId)
+                ?? throw new InvalidOperationException("Deze offer bestaat niet meer; laad de offers opnieuw.");
+            await new Options.SupplierMappingScreenService(_services).RejectCodeAsync(line.ErpArticleId, offer.SupplierCode, offer.SupplierPartNumber);
+            return $"{offer.SupplierCode} {offer.SupplierPartNumber}";
+        }
+
         public async Task<IReadOnlyList<RequestRow>> BuildRowsAsync(IReadOnlyList<PurchaseRequest> requests)
         {
             // Every MAX order syncs to exactly one line, so the first line is the line.

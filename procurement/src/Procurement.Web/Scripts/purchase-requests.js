@@ -194,6 +194,27 @@
         });
     }
 
+    // Reject the current offer's code (30 nov 2026, Leen: "Kun je de optie om een code af te wijzen direct
+    // inbouwen in het offer overzicht?"), then source this request again so another match can come in.
+    document.getElementById('bt_rejectOffer').addEventListener('click', function () {
+        var offer = offersGrid.currentRow();
+        var request = requestsGrid.currentRow();
+        if (!offer || !request || currentLineId === null) { status.set('Selecteer eerst een offer.', 'error'); return; }
+        var lineId = currentLineId;
+        P.confirm('Reject code',
+            offer.SupplierCode + ' ' + offer.SupplierPartNumber + ' is geen goede match voor ' + (request.PartID || 'dit artikel') + '.\n\n' +
+            'Deze code wordt bij sourcing nooit meer gekozen; andere matches van ' + offer.SupplierCode + ' wel. ' +
+            'De aanvraag wordt daarna opnieuw gesourced. Terugdraaien kan in Supplier Mapping met "Change Supplier Part Number".',
+            'Reject en sourcen').then(function (ok) {
+            if (!ok) return;
+            status.run('Code afwijzen...', function () {
+                return P.request('POST', url('RejectOffer'), { lineId: lineId, offerId: offer.Id });
+            }).then(function () {
+                if (status.el.className.indexOf('error') < 0) startSourcing([request.Id]);
+            });
+        });
+    });
+
     document.getElementById('bt_query').addEventListener('click', function () {
         status.run('Orders opvragen uit MAX...', function () {
             return P.request('POST', url('Query'), { filter: filter() }).then(showRequests);

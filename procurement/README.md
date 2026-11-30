@@ -2026,3 +2026,7 @@ in hetzelfde pad onder `Logging.FileName`.
   overslaan? Mogelijk zijn andere matches wel correct". Sourcing zoekt dus opnieuw bij die leverancier, maar kiest
   nooit een code die voor deze koppeling is afgewezen; vindt hij alleen afgewezen codes, dan geen offer van die
   leverancier. "Change Supplier Part Number" maakt de koppeling weer Verified.
+- **30 nov 2026 — Reject code vanuit de offers.** Leen: "Kun je de optie om een code af te wijzen direct inbouwen in
+  het offer overzicht? Dat scheelt wat heen en weer geklik en gezoek". Knop "Reject code..." boven de offers (web):
+  wijst de code van de gekozen offer af voor dit artikel bij die leverancier (maakt zo nodig de koppeling aan) en
+  sourcet de aanvraag daarna opnieuw.

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Procurement.Core.Entities;
 using Procurement.Core.Enums;
 using Procurement.Data.Repositories;
 
@@ -71,9 +72,34 @@ namespace Procurement.Services.Options
         {
             var mapping = await _services.SupplierProductMappingRepository.GetByIdAsync(mappingId);
             if (mapping == null) return;
-            await _services.AuditLogger.LogAsync("SupplierProductMapping", mappingId.ToString(), SupplierProductMappingRepository.RejectedEvent, "Success",
-                supplierCode: mapping.SupplierCode, requestPayload: mapping.SupplierPartNumber, userOrSystem: _services.Session.UserName);
-            await _services.SupplierProductMappingRepository.UpdateConfidenceAsync(mappingId, MatchConfidence.Rejected);
+            await RejectAsync(mapping, mapping.SupplierPartNumber);
+        }
+
+        /// <summary>
+        /// Reject from the offer list (30 nov 2026, Leen: "Kun je de optie om een code af te wijzen direct
+        /// inbouwen in het offer overzicht?"): the offer's code for this article at this supplier.
+        /// </summary>
+        public async Task RejectCodeAsync(string erpArticleId, string supplierCode, string supplierPartNumber)
+        {
+            var code = (supplierPartNumber ?? string.Empty).Trim();
+            if (code.Length == 0) throw new InvalidOperationException("Deze offer heeft geen ordercode.");
+            var repository = _services.SupplierProductMappingRepository;
+            var mapping = await repository.FindAsync(erpArticleId, supplierCode)
+                ?? await repository.AddAsync(new SupplierProductMapping
+                {
+                    ErpArticleId = erpArticleId,
+                    SupplierCode = supplierCode,
+                    SupplierPartNumber = code,
+                    MatchConfidence = MatchConfidence.Rejected
+                });
+            await RejectAsync(mapping, code);
+        }
+
+        private async Task RejectAsync(SupplierProductMapping mapping, string code)
+        {
+            await _services.AuditLogger.LogAsync("SupplierProductMapping", mapping.Id.ToString(), SupplierProductMappingRepository.RejectedEvent, "Success",
+                supplierCode: mapping.SupplierCode, requestPayload: code, userOrSystem: _services.Session.UserName);
+            await _services.SupplierProductMappingRepository.UpdateConfidenceAsync(mapping.Id, MatchConfidence.Rejected);
         }
 
         /// <summary>

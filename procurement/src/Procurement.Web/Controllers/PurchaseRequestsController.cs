@@ -72,6 +72,15 @@ namespace Procurement.Web.Controllers
             return new JsonNetResult(new { status = result.Status, warning = result.Warning });
         }
 
+        /// <summary>Rejects the offer's code in Supplier Mapping (30 nov 2026); the page then sources again.</summary>
+        [HttpPost]
+        public async Task<ActionResult> RejectOffer(int lineId, int offerId)
+        {
+            var rejected = await Screen.RejectOfferCodeAsync(lineId, offerId);
+            Log.Info("{0} wees {1} af voor regel {2}", CurrentSession.UserName, rejected, lineId);
+            return new JsonNetResult(new { status = rejected + " afgewezen." });
+        }
+
         /// <summary>
         /// Step 1 of "Place Order": the Farnell addresses to pick from. Empty when no picker is needed.
         /// Reads only; nothing is ordered yet.
