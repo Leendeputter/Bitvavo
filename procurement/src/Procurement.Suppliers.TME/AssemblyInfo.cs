@@ -1,4 +1,4 @@
 using System.Runtime.CompilerServices;
 
-// Lets Procurement.Tests call TmeHttpClientWrapper.ComputeSignature directly (see TmeSignatureTests).
+// Lets Procurement.Tests reach the adapter's internals.
 [assembly: InternalsVisibleTo("Procurement.Tests")]

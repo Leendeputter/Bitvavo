@@ -6,10 +6,10 @@ namespace Procurement.Suppliers.TME
     /// </summary>
     public class TmeOptions
     {
-        /// <summary>TME's public API token, sent as the "Token" request parameter on every call.</summary>
+        /// <summary>API v2 (30 nov 2026): the 50-character token from developers.tme.eu, the user name of the Basic auth on /auth/token.</summary>
         public string Token { get; set; }
 
-        /// <summary>TME's private API key, used only as the HMAC-SHA1 signing secret — never sent in a request itself.</summary>
+        /// <summary>API v2: the 20-character application secret, the password of the Basic auth on /auth/token.</summary>
         public string ApiKey { get; set; }
 
         /// <summary>TME's country/language/currency parameters, required on every request. Defaulted for a Dutch company/EUR pricing — unconfirmed against real API docs.</summary>
@@ -17,7 +17,7 @@ namespace Procurement.Suppliers.TME
         public string Language { get; set; } = "EN";
         public string Currency { get; set; } = "EUR";
 
-        /// <summary>TME has a documented sandbox ("apitest.tme.eu") separate from production ("api.tme.eu").</summary>
+        /// <summary>No longer used: API v2 has one address (api.tme.eu) and no separate sandbox.</summary>
         public bool IsSandbox { get; set; } = true;
 
         /// <summary>When true, the adapter never calls the HTTP layer and returns fixed/deterministic mock data instead. Set to false only once Token/ApiKey are real and the Order API contract (see TmeAdapter) has been confirmed.</summary>

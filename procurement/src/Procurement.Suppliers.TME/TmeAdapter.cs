@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Procurement.Core.Enums;
 using Procurement.Core.Exceptions;
 using Procurement.Core.Interfaces;
@@ -115,8 +116,8 @@ namespace Procurement.Suppliers.TME
             if (_options.UseMockData)
                 return TmeMockDataProvider.BuildAvailability(supplierPartNumber);
 
-            var dto = await FetchProductDetailAsync(supplierPartNumber).ConfigureAwait(false);
-            return MapAvailability(dto);
+            var data = await FetchPricesAsync(supplierPartNumber).ConfigureAwait(false);
+            return MapAvailability(supplierPartNumber, data);
         }
 
         public async Task<SupplierPricing> GetPricingAsync(string supplierPartNumber, int quantity)
@@ -128,8 +129,9 @@ namespace Procurement.Suppliers.TME
             if (_options.UseMockData)
                 return TmeMockDataProvider.BuildPricing(supplierPartNumber, quantity);
 
-            var priceDto = await FetchPricesAsync(supplierPartNumber).ConfigureAwait(false);
-            return MapPricing(priceDto, quantity);
+            var product = await FetchProductDetailAsync(supplierPartNumber).ConfigureAwait(false);
+            var data = await FetchPricesAsync(supplierPartNumber).ConfigureAwait(false);
+            return MapPricing(supplierPartNumber, product, data, quantity);
         }
 
         public async Task<IReadOnlyList<SupplierPackagingOption>> GetPackagingOptionsAsync(string supplierPartNumber, int quantity)
@@ -139,143 +141,207 @@ namespace Procurement.Suppliers.TME
             if (_options.UseMockData)
                 return TmeMockDataProvider.BuildPackagingOptions(supplierPartNumber, quantity);
 
-            var dto = await FetchProductDetailAsync(supplierPartNumber).ConfigureAwait(false);
-            return MapPackagingOptions(dto, quantity);
+            var product = await FetchProductDetailAsync(supplierPartNumber).ConfigureAwait(false);
+            var data = await FetchPricesAsync(supplierPartNumber).ConfigureAwait(false);
+            return MapPackagingOptions(supplierPartNumber, product, data, quantity);
         }
 
-        // TME's documented API splits search, product details/stock and pricing across three
-        // separate actions (unlike DigiKey/Mouser's single combined "product details" call) — so
-        // real-mode read methods above call different endpoints depending on what they need.
-        private async Task<List<TmeSearchProductDto>> SearchAsync(string keyword)
+        // TME API v2 (30 nov 2026): GET products/search for searching, GET products for the product
+        // itself (manufacturer, MOQ, multiple, statuses) and GET products/data for prices and stock.
+        // A product is remembered for 2 minutes, so one sourcing asks TME once per call type.
+
+        /// <summary>Sourcing log, set by ProcurementServices; every TME product is written to it once (field names unverified).</summary>
+        public Action<string> Trace { get; set; }
+
+        private static readonly TimeSpan RecentLifetime = TimeSpan.FromMinutes(2);
+        private readonly ConcurrentDictionary<string, (DateTime At, JObject Value)> _recent =
+            new ConcurrentDictionary<string, (DateTime At, JObject Value)>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Statuses for which TME gives no usable offer (documentation "Products statuses").</summary>
+        private static readonly string[] BlockingStatuses =
+            { "NOT_IN_OFFER", "CANNOT_BE_ORDERED", "PRODUCT_BLOCKED", "INVALID", "ONLY_FOR_SPECIAL_ORDER" };
+
+        private string Query(string action) =>
+            $"{action}{(action.Contains("?") ? "&" : "?")}country={Uri.EscapeDataString(_options.Country ?? "NL")}";
+
+        private async Task<JObject> GetJsonAsync(string relativeUrl)
         {
             RequireHttpClient();
-            var body = JsonConvert.SerializeObject(new Dictionary<string, string> { ["SearchPlain"] = keyword });
-            var responseJson = await _httpClient.PostAsync("Products/Search.json", body).ConfigureAwait(false);
-            var response = Deserialize<TmeEnvelope<TmeSearchData>>(responseJson);
-            EnsureOk(response?.Status, response?.Error);
-            return response.Data?.ProductList ?? new List<TmeSearchProductDto>();
-        }
-
-        private async Task<TmeProductDetailDto> FetchProductDetailAsync(string symbol)
-        {
-            RequireHttpClient();
-            var body = JsonConvert.SerializeObject(new Dictionary<string, string> { ["SymbolList[0]"] = symbol });
-            var responseJson = await _httpClient.PostAsync("Products/GetProducts.json", body).ConfigureAwait(false);
-            var response = Deserialize<TmeEnvelope<TmeProductsData>>(responseJson);
-            EnsureOk(response?.Status, response?.Error);
-
-            var dto = response.Data?.ProductList?.FirstOrDefault();
-            if (dto == null)
+            var json = await _httpClient.GetAsync(relativeUrl).ConfigureAwait(false);
+            try
             {
-                throw new SupplierException(Code, SupplierErrorCode.ProductNotFound,
-                    $"TME found no product for '{symbol}'.");
+                return TmeJson.Parse(json);
             }
+            catch (Exception ex) when (!(ex is SupplierException))
+            {
+                throw new SupplierException(Code, SupplierErrorCode.UnknownError, "TME: onverwacht antwoord: " + ex.Message, ex);
+            }
+        }
+
+        private async Task<List<JObject>> SearchAsync(string keyword)
+        {
+            // phrase: 2..40 characters.
+            var phrase = keyword.Trim();
+            if (phrase.Length > 40) phrase = phrase.Substring(0, 40);
+            var root = await GetJsonAsync(Query($"products/search?phrase={Uri.EscapeDataString(phrase)}&scope[]=products&limit=20")).ConfigureAwait(false);
+            var products = TmeJson.Elements(root, "products");
+            foreach (var p in products) LogOnce("zoeken", p);
+            return products;
+        }
+
+        private async Task<JObject> FetchProductDetailAsync(string symbol)
+        {
+            var key = "product|" + symbol;
+            if (_recent.TryGetValue(key, out var recent) && DateTime.UtcNow - recent.At < RecentLifetime) return recent.Value;
+
+            var root = await GetJsonAsync(Query($"products?symbols[]={Uri.EscapeDataString(symbol)}")).ConfigureAwait(false);
+            var dto = TmeJson.Elements(root).FirstOrDefault();
+            if (dto == null)
+                throw new SupplierException(Code, SupplierErrorCode.ProductNotFound, $"TME found no product for '{symbol}'.");
+            LogOnce("product", dto);
+
+            var blocking = TmeJson.Strings(dto, "product_statuses", "statuses", "product_status_list", "status_list")
+                .Where(st => BlockingStatuses.Contains(st, StringComparer.OrdinalIgnoreCase))
+                .ToList();
+            if (blocking.Count > 0)
+                throw new SupplierException(Code, SupplierErrorCode.ProductNotFound,
+                    $"TME levert '{symbol}' niet: {string.Join(", ", blocking)}.");
+
+            _recent[key] = (DateTime.UtcNow, dto);
             return dto;
         }
 
-        private async Task<TmePriceProductDto> FetchPricesAsync(string symbol)
+        /// <summary>Prices and stock (scope[]=prices, scope[]=stock).</summary>
+        private async Task<JObject> FetchPricesAsync(string symbol)
         {
-            RequireHttpClient();
-            var body = JsonConvert.SerializeObject(new Dictionary<string, string> { ["SymbolList[0]"] = symbol });
-            var responseJson = await _httpClient.PostAsync("Products/GetPrices.json", body).ConfigureAwait(false);
-            var response = Deserialize<TmeEnvelope<TmePricesData>>(responseJson);
-            EnsureOk(response?.Status, response?.Error);
+            var key = "data|" + symbol;
+            if (_recent.TryGetValue(key, out var recent) && DateTime.UtcNow - recent.At < RecentLifetime) return recent.Value;
 
-            var dto = response.Data?.ProductList?.FirstOrDefault();
+            await FetchProductDetailAsync(symbol).ConfigureAwait(false); // statuses first
+            var root = await GetJsonAsync(Query(
+                $"products/data?symbols[]={Uri.EscapeDataString(symbol)}&scope[]=prices&scope[]=stock&currency={Uri.EscapeDataString(_options.Currency ?? "EUR")}"))
+                .ConfigureAwait(false);
+            var dto = TmeJson.Elements(root).FirstOrDefault();
             if (dto == null)
-            {
-                throw new SupplierException(Code, SupplierErrorCode.ProductNotFound,
-                    $"TME found no prices for '{symbol}'.");
-            }
+                throw new SupplierException(Code, SupplierErrorCode.ProductNotFound, $"TME found no prices for '{symbol}'.");
+            LogOnce("prijs/voorraad", dto);
+            _recent[key] = (DateTime.UtcNow, dto);
             return dto;
         }
 
-        private static void EnsureOk(string status, TmeErrorDto error)
+        private readonly ConcurrentDictionary<string, bool> _logged = new ConcurrentDictionary<string, bool>();
+
+        private void LogOnce(string what, JObject element)
         {
-            if (string.Equals(status, "OK", StringComparison.OrdinalIgnoreCase)) return;
-            throw new SupplierException(Code, SupplierErrorCode.UnknownError,
-                $"TME API returned status '{status}': {error?.Message}");
+            if (Trace == null) return;
+            var text = element.ToString(Formatting.None);
+            if (!_logged.TryAdd(what + "|" + text.GetHashCode(), true)) return;
+            Trace($"TME {what}: {(text.Length > 1500 ? text.Substring(0, 1500) + "..." : text)}");
         }
 
-        private static SupplierProduct MapSearchProduct(TmeSearchProductDto dto, ProductSearchRequest request)
+        private static string SymbolOf(JObject p) => TmeJson.Str(p, "symbol", "tme_symbol");
+        private static string MpnOf(JObject p) => TmeJson.Str(p, "original_symbol", "mpn", "manufacturer_symbol", "manufacturer_part_number");
+        private static string ManufacturerOf(JObject p) => TmeJson.Str(p, "producer", "manufacturer", "manufacturer_name", "producer_name");
+        private static int StockOf(JObject p) => TmeJson.Int(p, "stock", "amount", "quantity", "in_stock", "available");
+        private static int MinAmountOf(JObject p) => TmeJson.Int(p, "min_amount", "minimum_amount", "moq", "minimum_order_quantity");
+        private static int MultiplesOf(JObject p) => TmeJson.Int(p, "multiples", "multiplier", "order_multiple");
+
+        private static SupplierProduct MapSearchProduct(JObject dto, ProductSearchRequest request)
         {
-            var confidence = request != null &&
-                              string.Equals(dto.OriginalSymbol, request.ManufacturerPartNumber, StringComparison.OrdinalIgnoreCase)
+            var mpn = MpnOf(dto);
+            var confidence = request != null && string.Equals(mpn, request.ManufacturerPartNumber, StringComparison.OrdinalIgnoreCase)
                 ? MatchConfidence.Exact
                 : MatchConfidence.Medium;
-
             return new SupplierProduct
             {
-                SupplierPartNumber = dto.Symbol,
-                Manufacturer = dto.Producer,
-                ManufacturerPartNumber = dto.OriginalSymbol,
-                Description = dto.Description,
+                SupplierPartNumber = SymbolOf(dto),
+                Manufacturer = ManufacturerOf(dto),
+                ManufacturerPartNumber = mpn,
+                Description = TmeJson.Str(dto, "description"),
                 MatchConfidence = confidence,
                 DatasheetUrl = null
             };
         }
 
-        private static SupplierProduct MapProduct(TmeProductDetailDto dto)
+        private static SupplierProduct MapProduct(JObject dto) => new SupplierProduct
         {
-            return new SupplierProduct
-            {
-                SupplierPartNumber = dto.Symbol,
-                Manufacturer = dto.Producer,
-                ManufacturerPartNumber = dto.OriginalSymbol,
-                Description = dto.Description,
-                MatchConfidence = MatchConfidence.Medium,
-                DatasheetUrl = null
-            };
-        }
+            SupplierPartNumber = SymbolOf(dto),
+            Manufacturer = ManufacturerOf(dto),
+            ManufacturerPartNumber = MpnOf(dto),
+            Description = TmeJson.Str(dto, "description"),
+            MatchConfidence = MatchConfidence.Medium,
+            DatasheetUrl = null
+        };
 
-        private static SupplierAvailability MapAvailability(TmeProductDetailDto dto)
+        private static SupplierAvailability MapAvailability(string symbol, JObject data)
         {
-            // TME's product response has no explicit lead-time field for in-stock parts —
-            // approximated the same way as the other real-mode adapters in this project.
-            var leadTimeDays = dto.InStock > 0 ? 0 : 14;
+            var stock = StockOf(data);
+            var leadTimeDays = stock > 0 ? 0 : 14;
             return new SupplierAvailability
             {
-                SupplierPartNumber = dto.Symbol,
-                AvailableQuantity = dto.InStock,
+                SupplierPartNumber = symbol,
+                AvailableQuantity = stock,
                 LeadTimeDays = leadTimeDays,
                 EstimatedDeliveryDate = DateTime.UtcNow.AddDays(leadTimeDays),
-                OnBackorder = dto.InStock <= 0
+                OnBackorder = stock <= 0
             };
         }
 
-        private static IReadOnlyList<SupplierPackagingOption> MapPackagingOptions(TmeProductDetailDto dto, int quantity)
+        /// <summary>
+        /// One option: a full reel when TME sells only in steps of 1,000 or more (as Farnell), otherwise
+        /// per piece in steps of the multiple.
+        /// </summary>
+        private static IReadOnlyList<SupplierPackagingOption> MapPackagingOptions(string symbol, JObject product, JObject data, int quantity)
         {
+            var multiples = MultiplesOf(product);
+            var minAmount = MinAmountOf(product);
+            var isReel = multiples >= 1000;
             return new List<SupplierPackagingOption>
             {
                 new SupplierPackagingOption
                 {
-                    SupplierPartNumber = dto.Symbol,
-                    PackagingType = PackagingType.OriginalReel,
-                    PackagingQuantity = dto.Multiplier > 0 ? dto.Multiplier : quantity,
-                    ReelType = Core.Enums.ReelType.ManufacturerOriginal,
+                    SupplierPartNumber = symbol,
+                    PackagingType = isReel ? PackagingType.OriginalReel : PackagingType.CutTape,
+                    PackagingQuantity = isReel ? multiples : 1,
+                    ReelType = isReel ? Core.Enums.ReelType.ManufacturerOriginal : (Core.Enums.ReelType?)null,
                     ReelingFee = 0m,
-                    AvailableQuantity = dto.InStock
+                    AvailableQuantity = StockOf(data),
+                    MinimumOrderQuantity = minAmount > 0 ? minAmount : 0,
+                    OrderMultiple = !isReel && multiples > 1 ? multiples : 0,
+                    PriceBreaks = PriceBreaksOf(data)
                 }
             };
         }
 
-        private static SupplierPricing MapPricing(TmePriceProductDto dto, int quantity)
+        private static List<PriceBreak> PriceBreaksOf(JObject data)
         {
-            var priceBreaks = (dto.PriceList ?? new List<TmePriceBreakDto>())
-                .Select(pb => new PriceBreak { BreakQuantity = pb.Amount, UnitPrice = pb.PriceValue })
+            var list = TmeJson.Get(data, "prices", "price_list") as JArray;
+            var breaks = (list ?? new JArray()).OfType<JObject>()
+                .Select(pb => new PriceBreak
+                {
+                    BreakQuantity = TmeJson.Int(pb, "amount", "quantity", "from"),
+                    UnitPrice = TmeJson.Dec(pb, "price_value", "price", "value", "unit_price")
+                })
+                .Where(pb => pb.BreakQuantity > 0 && pb.UnitPrice > 0m)
                 .OrderBy(pb => pb.BreakQuantity)
                 .ToList();
+            return breaks.Count > 0 ? breaks : null;
+        }
 
+        private SupplierPricing MapPricing(string symbol, JObject product, JObject data, int quantity)
+        {
+            var priceBreaks = PriceBreaksOf(data) ?? new List<PriceBreak>();
             var applicable = priceBreaks.LastOrDefault(pb => pb.BreakQuantity <= quantity) ?? priceBreaks.FirstOrDefault();
-
+            var minAmount = MinAmountOf(product);
+            var multiples = MultiplesOf(product);
             return new SupplierPricing
             {
-                SupplierPartNumber = dto.Symbol,
+                SupplierPartNumber = symbol,
                 RequestedQuantity = quantity,
                 UnitPrice = applicable?.UnitPrice ?? 0m,
-                Currency = "EUR",
-                MinimumOrderQuantity = priceBreaks.FirstOrDefault()?.BreakQuantity ?? 1,
-                OrderMultiple = 1,
+                Currency = TmeJson.Str(data, "currency") ?? _options.Currency ?? "EUR",
+                MinimumOrderQuantity = minAmount > 0 ? minAmount : priceBreaks.FirstOrDefault()?.BreakQuantity ?? 1,
+                OrderMultiple = multiples > 0 ? multiples : 1,
                 PriceBreaks = priceBreaks
             };
         }

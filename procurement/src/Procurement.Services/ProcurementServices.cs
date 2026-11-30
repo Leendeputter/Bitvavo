@@ -294,6 +294,8 @@ namespace Procurement.Services
             };
             foreach (var farnell in Adapters.OfType<Procurement.Suppliers.Farnell.FarnellAdapter>())
                 farnell.Trace = Engine.Trace;
+            foreach (var tme in Adapters.OfType<TmeAdapter>())
+                tme.Trace = Engine.Trace;
         }
 
         public void Dispose() => DbContext?.Dispose();

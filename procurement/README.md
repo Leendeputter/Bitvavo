@@ -1970,3 +1970,13 @@ in hetzelfde pad onder `Logging.FileName`.
   query en alle veldnamen kloppen met de adapter; er is geen order- of orderstatus-API, dus bestellen blijft
   ManualProcess. Aangepast: verpakking op het eerste woord ("REEL PAP" werd "Any", nu OriginalReel; BULK → Bulk),
   en levertijd 0 dagen bij voorraad (leadtime is de standaardtijd van de fabrikant), net als DigiKey en Farnell.
+- **30 nov 2026 — TME naar API v2.** Leen plakte de v2-documentatie: "API tokens generated after May 14, 2026 can
+  only be used with the current API version (v2)". De adapter gebruikte nog v1 (HMAC-gesigneerde POSTs naar
+  `Products/*.json`); nu v2: OAuth 2.0 via `POST https://api.tme.eu/auth/token` (Basic auth token:secret,
+  `grant_type=client_credentials`, Bearer-token 300 s, ruim op tijd vernieuwd), en GET's naar
+  `products/search` (zoeken), `products` (product, MOQ, veelvoud, statussen) en `products/data`
+  (`scope[]=prices&scope[]=stock`). Producten met status NOT_IN_OFFER, CANNOT_BE_ORDERED, PRODUCT_BLOCKED, INVALID
+  of ONLY_FOR_SPECIAL_ORDER geven geen offer. De documentatie noemt de velden van een product niet; die worden
+  onder meerdere waarschijnlijke namen gezocht en elk TME-product komt één keer in het weblog ("TME product: ...")
+  om dat te controleren. Secrets: `TmeToken` = de token van 50 tekens, `TmeApiKey` = het application secret van
+  20 tekens (developers.tme.eu). `TmeSignatureTests` (v1) is weg; v2 heeft geen aparte sandbox.

@@ -1,111 +1,92 @@
+using System;
 using System.Collections.Generic;
-using Newtonsoft.Json;
+using System.Globalization;
+using System.Linq;
+using Newtonsoft.Json.Linq;
 
 namespace Procurement.Suppliers.TME.Http
 {
-    // Shapes below follow TME's publicly documented REST API (api.tme.eu, Products/Search.json,
-    // Products/GetProducts.json, Products/GetPrices.json). This is the least-verified DTO set of
-    // any supplier in this project — TME's HMAC-SHA1 request signing scheme is reproduced here
-    // from memory of the general shape of their docs, not a real tested call. Re-check every field
-    // name and the signing scheme itself against TME's actual API documentation and a real
-    // sandbox response before relying on this.
-
-    internal class TmeEnvelope<TData>
+    /// <summary>
+    /// Reading TME API v2 answers (30 nov 2026). The documentation Leen pasted gives the endpoints
+    /// and the envelope ({"status":"OK","data":{"elements":[...]}}, search: data.products), but not
+    /// the fields of one product. So fields are looked up by several likely names, case-insensitive
+    /// (snake_case as in the rest of v2, and v1's names), and every product is written to the
+    /// sourcing log once so the real names can be checked and these lists narrowed.
+    /// </summary>
+    internal static class TmeJson
     {
-        [JsonProperty("Status")]
-        public string Status { get; set; }
+        public static JObject Parse(string json)
+        {
+            var root = JObject.Parse(json);
+            var status = Str(root, "status");
+            if (status != null && !string.Equals(status, "OK", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"TME API status '{status}': {root.ToString(Newtonsoft.Json.Formatting.None)}");
+            return root;
+        }
 
-        [JsonProperty("Data")]
-        public TData Data { get; set; }
+        /// <summary>data.elements, or for /products/search data.products(.elements).</summary>
+        public static List<JObject> Elements(JObject root, params string[] containers)
+        {
+            var data = Get(root, "data") as JObject ?? root;
+            foreach (var name in containers.Concat(new[] { "elements", "products", "product_list" }))
+            {
+                var token = Get(data, name);
+                if (token is JArray array) return array.OfType<JObject>().ToList();
+                if (token is JObject obj)
+                {
+                    var inner = Get(obj, "elements") ?? Get(obj, "items") ?? Get(obj, "product_list");
+                    if (inner is JArray innerArray) return innerArray.OfType<JObject>().ToList();
+                }
+            }
+            return new List<JObject>();
+        }
 
-        [JsonProperty("Error")]
-        public TmeErrorDto Error { get; set; }
-    }
+        /// <summary>A property by any of the names, case-insensitive and ignoring "_".</summary>
+        public static JToken Get(JObject obj, params string[] names)
+        {
+            if (obj == null) return null;
+            foreach (var name in names)
+            {
+                var wanted = Normalize(name);
+                var match = obj.Properties().FirstOrDefault(p => Normalize(p.Name) == wanted);
+                if (match != null && match.Value.Type != JTokenType.Null) return match.Value;
+            }
+            return null;
+        }
 
-    internal class TmeErrorDto
-    {
-        [JsonProperty("Message")]
-        public string Message { get; set; }
+        public static string Str(JObject obj, params string[] names)
+        {
+            var token = Get(obj, names);
+            if (token == null) return null;
+            if (token is JObject nested) return Str(nested, "name", "value", "symbol");
+            return token.Type == JTokenType.Array ? null : token.ToString();
+        }
 
-        [JsonProperty("Code")]
-        public string Code { get; set; }
-    }
+        public static int Int(JObject obj, params string[] names)
+        {
+            var token = Get(obj, names);
+            if (token is JObject nested) return Int(nested, "amount", "quantity", "value");
+            return token != null && decimal.TryParse(token.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var value)
+                ? (int)value
+                : 0;
+        }
 
-    internal class TmeSearchData
-    {
-        [JsonProperty("ProductList")]
-        public List<TmeSearchProductDto> ProductList { get; set; }
-    }
+        public static decimal Dec(JObject obj, params string[] names)
+        {
+            var token = Get(obj, names);
+            if (token is JObject nested) return Dec(nested, "value", "price", "amount");
+            return token != null && decimal.TryParse(token.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var value)
+                ? value
+                : 0m;
+        }
 
-    internal class TmeSearchProductDto
-    {
-        [JsonProperty("Symbol")]
-        public string Symbol { get; set; }
+        public static IReadOnlyList<string> Strings(JObject obj, params string[] names)
+        {
+            var token = Get(obj, names);
+            if (token is JArray array) return array.Select(t => t is JObject o ? Str(o, "name", "status", "value") : t.ToString()).Where(s => s != null).ToList();
+            return Array.Empty<string>();
+        }
 
-        [JsonProperty("OriginalSymbol")]
-        public string OriginalSymbol { get; set; }
-
-        [JsonProperty("Producer")]
-        public string Producer { get; set; }
-
-        [JsonProperty("Description")]
-        public string Description { get; set; }
-    }
-
-    internal class TmeProductsData
-    {
-        [JsonProperty("ProductList")]
-        public List<TmeProductDetailDto> ProductList { get; set; }
-    }
-
-    internal class TmeProductDetailDto
-    {
-        [JsonProperty("Symbol")]
-        public string Symbol { get; set; }
-
-        [JsonProperty("OriginalSymbol")]
-        public string OriginalSymbol { get; set; }
-
-        [JsonProperty("Producer")]
-        public string Producer { get; set; }
-
-        [JsonProperty("Description")]
-        public string Description { get; set; }
-
-        [JsonProperty("InStock")]
-        public int InStock { get; set; }
-
-        [JsonProperty("MinAmount")]
-        public int MinAmount { get; set; }
-
-        [JsonProperty("Multiplier")]
-        public int Multiplier { get; set; }
-
-        [JsonProperty("Photo")]
-        public string Photo { get; set; }
-    }
-
-    internal class TmePricesData
-    {
-        [JsonProperty("ProductList")]
-        public List<TmePriceProductDto> ProductList { get; set; }
-    }
-
-    internal class TmePriceProductDto
-    {
-        [JsonProperty("Symbol")]
-        public string Symbol { get; set; }
-
-        [JsonProperty("PriceList")]
-        public List<TmePriceBreakDto> PriceList { get; set; }
-    }
-
-    internal class TmePriceBreakDto
-    {
-        [JsonProperty("Amount")]
-        public int Amount { get; set; }
-
-        [JsonProperty("PriceValue")]
-        public decimal PriceValue { get; set; }
+        private static string Normalize(string name) => name.Replace("_", string.Empty).ToLowerInvariant();
     }
 }
