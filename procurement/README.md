@@ -2019,3 +2019,8 @@ in hetzelfde pad onder `Logging.FileName`.
   schrijft 0.363 op een Nederlandse Windows als "0,363", en het lezen met InvariantCulture zag de komma als
   duizendtal: 363. TmeJson zet getallen nu zonder cultuur om; de TME-test draait in nl-NL. Andere leveranciers lezen
   hun JSON getypeerd en hadden dit niet.
+- **30 nov 2026 — Supplier Mapping: Reject.** Leen: "Ik zie dat bij Digikey een verkeerd artikel terug wordt gegeven.
+  Match staat op Medium. Hoe kan ik aangeven dat deze match niet goed is of vergeten moet worden?" Nieuwe knop Reject
+  (web): zet de koppeling op MatchConfidence.Rejected (achteraan de enum toegevoegd, geen schemawijziging). Sourcing
+  slaat die leverancier voor dat artikel dan over, zonder opnieuw te zoeken, tot "Change Supplier Part Number" er weer
+  een code in zet (dat maakt hem Verified). Audit: MAPPING_REJECTED.

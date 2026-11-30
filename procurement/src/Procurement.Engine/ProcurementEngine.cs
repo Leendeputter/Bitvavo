@@ -677,6 +677,15 @@ namespace Procurement.Engine
             // searched again, since the branch below never even runs. Treated the same as "no mapping
             // yet" so a fresh search gets a chance to self-heal it (see the update-in-place branch
             // below) instead of a one-time bad search result blocking that article/supplier forever.
+            // Rejected in Supplier Mapping (30 nov 2026, Leen: a wrong DigiKey match, "hoe kan ik
+            // aangeven dat deze match niet goed is of vergeten moet worden?"): don't search again,
+            // the same wrong product would come back.
+            if (existing != null && existing.MatchConfidence == MatchConfidence.Rejected)
+            {
+                Log($"Regel {line.Id}: {adapter.SupplierCode} overgeslagen, koppeling afgewezen in Supplier Mapping");
+                return (adapter, null, MatchConfidence.Unknown);
+            }
+
             var hasUsableMapping = existing != null && !string.IsNullOrWhiteSpace(existing.SupplierPartNumber);
             if (hasUsableMapping)
                 return (adapter, existing.SupplierPartNumber, existing.MatchConfidence);

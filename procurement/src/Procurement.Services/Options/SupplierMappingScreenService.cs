@@ -61,6 +61,17 @@ namespace Procurement.Services.Options
             _services.SupplierProductMappingRepository.UpdateConfidenceAsync(mappingId, MatchConfidence.Verified);
 
         /// <summary>
+        /// This supplier doesn't sell the article (30 nov 2026, Leen): sourcing skips the supplier for it
+        /// until "Change Supplier Part Number" fills in a code again (that sets Verified).
+        /// </summary>
+        public async Task RejectAsync(int mappingId)
+        {
+            await _services.SupplierProductMappingRepository.UpdateConfidenceAsync(mappingId, MatchConfidence.Rejected);
+            await _services.AuditLogger.LogAsync("SupplierProductMapping", mappingId.ToString(), "MAPPING_REJECTED", "Success",
+                userOrSystem: _services.Session.UserName);
+        }
+
+        /// <summary>
         /// Another order code for this article at this supplier (24 nov 2026, Leen: two Farnell codes in
         /// Part_Vendor, full reel and re-reel, "kan ik nu 1 van de 2 in de supplier mapping zetten?").
         /// A later Query never overwrites it: Part_Vendor only adds mappings that don't exist yet.

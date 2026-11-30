@@ -32,6 +32,15 @@ namespace Procurement.Web.Controllers
             return new JsonNetResult(new { ok = true });
         }
 
+        /// <summary>This supplier doesn't sell the article: sourcing skips it (30 nov 2026).</summary>
+        [HttpPost]
+        public async Task<ActionResult> Reject(int mappingId)
+        {
+            await Screen.RejectAsync(mappingId);
+            Log.Info("{0} wees mapping {1} af", CurrentSession.UserName, mappingId);
+            return new JsonNetResult(new { ok = true });
+        }
+
         /// <summary>Another order code for a mapping (24 nov 2026).</summary>
         [HttpPost]
         public async Task<ActionResult> ChangePartNumber(int mappingId, string supplierPartNumber)

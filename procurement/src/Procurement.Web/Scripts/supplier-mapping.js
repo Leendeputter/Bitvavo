@@ -3,7 +3,7 @@
     'use strict';
     function url(action) { return P.appRoot + 'SupplierMapping/' + action; }
     var filter = document.getElementById('cb_filter');
-    var status = new P.Status(document.getElementById('status'), [document.getElementById('bt_verify'), document.getElementById('bt_edit')]);
+    var status = new P.Status(document.getElementById('status'), [document.getElementById('bt_verify'), document.getElementById('bt_edit'), document.getElementById('bt_reject')]);
 
     var grid = new P.Grid(document.getElementById('grid_mappings'), {
         id: 'mappings',
@@ -32,6 +32,20 @@
         if (!row) { status.set('Selecteer eerst een mapping.', 'error'); return; }
         status.run('Op Verified zetten...', function () {
             return P.request('POST', url('Verify'), { mappingId: row.Id }).then(load);
+        });
+    });
+    // The supplier doesn't sell this article: sourcing skips it until a code is filled in again (30 nov 2026).
+    document.getElementById('bt_reject').addEventListener('click', function () {
+        var row = grid.currentRow();
+        if (!row) { status.set('Selecteer eerst een mapping.', 'error'); return; }
+        P.confirm('Reject mapping',
+            row.SupplierCode + ' ' + (row.SupplierPartNumber || '') + ' is geen goede match voor ' + row.ErpArticleId + '.\n' +
+            'Bij sourcing wordt ' + row.SupplierCode + ' voor dit artikel overgeslagen, tot je met "Change Supplier Part Number" een code invult.',
+            'Reject').then(function (confirmed) {
+            if (!confirmed) return;
+            status.run('Afwijzen...', function () {
+                return P.request('POST', url('Reject'), { mappingId: row.Id }).then(load);
+            });
         });
     });
     // Another order code (24 nov 2026, Leen: two Farnell codes in Part_Vendor, keep one of them).

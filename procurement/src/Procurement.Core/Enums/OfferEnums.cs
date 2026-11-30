@@ -7,7 +7,10 @@ namespace Procurement.Core.Enums
         Medium,
         High,
         Verified,
-        Exact
+        Exact,
+        // Appended (stored as int). Set on a mapping in Supplier Mapping: this supplier doesn't sell
+        // the article, so sourcing skips it until a code is filled in again (30 nov 2026, Leen).
+        Rejected
     }
 
     public enum PackagingType
