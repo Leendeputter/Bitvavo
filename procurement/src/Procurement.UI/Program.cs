@@ -202,7 +202,7 @@ namespace Procurement.UI
                     File.WriteAllText(scriptPath, PackagingUpgradeSql);
 
                     MessageBox.Show(
-                        "De database mist kolommen of tabellen voor het verpakkingsbeleid, de extra voor uitval, de combinatie-offers (hele reels + rest), het sourcen per artikel of de bestelmethode per leverancier.\n\n"
+                        "De database mist kolommen of tabellen voor het verpakkingsbeleid, de extra voor uitval, de combinatie-offers (hele reels + rest), het sourcen per artikel, de bestelmethode per leverancier of het DigiKey Billing Account.\n\n"
                         + $"Er is een upgrade-script gegenereerd op je bureaublad:\n{scriptPath}\n\n"
                         + "Dit script voegt alleen kolommen en een tabel toe (en verwijdert de oude kolom MinimumQuantity); "
                         + "bestaande gegevens blijven staan. Voer het uit in SQL Server Management Studio en start de app daarna opnieuw.",
@@ -378,7 +378,8 @@ GO
             + " UNION ALL SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.UniPro_Procurement_SupplierOffer') AND name = 'RemainderSupplierPartNumber'"
             + " UNION ALL SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.UniPro_Procurement_SupplierOffer') AND name = 'BundleKey'"
             + " UNION ALL SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.UniPro_Procurement_Supplier') AND name = 'OrderMethod'"
-            + " UNION ALL SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.UniPro_Procurement_PurchaseOrder') AND name = 'LastOrderError'";
+            + " UNION ALL SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.UniPro_Procurement_PurchaseOrder') AND name = 'LastOrderError'"
+            + " UNION ALL SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.UniPro_Procurement_Supplier') AND name = 'BillingAccount'";
 
         // Additive upgrade for the packaging policy per component type (17 nov 2026). Every
         // statement is guarded, so running it twice is harmless. Column types match what EF's
@@ -452,6 +453,11 @@ GO
 UPDATE dbo.UniPro_Procurement_Supplier SET OrderMethod = 0 WHERE SupplierCode IN ('DIGIKEY', 'FARNELL', 'MOUSER') AND OrderMethod = 2;
 UPDATE dbo.UniPro_Procurement_Supplier SET OrderMethod = 1 WHERE SupplierCode = 'TME' AND OrderMethod = 2;
 UPDATE dbo.UniPro_Procurement_Supplier SET OrderWebshopUrl = 'https://www.tme.eu/nl/' WHERE SupplierCode = 'TME' AND OrderWebshopUrl IS NULL;
+GO
+
+-- DigiKey BillingAccount, a different number than AccountId (1 dec 2026).
+IF COL_LENGTH('dbo.UniPro_Procurement_Supplier', 'BillingAccount') IS NULL
+    ALTER TABLE dbo.UniPro_Procurement_Supplier ADD BillingAccount NVARCHAR(50) NULL;
 GO
 
 IF OBJECT_ID('dbo.UniPro_Procurement_AttritionRule', 'U') IS NULL

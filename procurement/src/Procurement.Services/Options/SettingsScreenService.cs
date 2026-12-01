@@ -37,6 +37,7 @@ namespace Procurement.Services.Options
         public string Province { get; set; }
         public string PostalCode { get; set; }
         public string CountryCode { get; set; }
+        public string BillingAccount { get; set; }
     }
 
     public class SupplierPreferenceRow
@@ -218,7 +219,8 @@ namespace Procurement.Services.Options
                 City = s.City,
                 Province = s.Province,
                 PostalCode = s.PostalCode,
-                CountryCode = s.CountryCode
+                CountryCode = s.CountryCode,
+                BillingAccount = s.BillingAccount
             };
         }
 
@@ -226,7 +228,8 @@ namespace Procurement.Services.Options
         public Task SaveShippingDetailsAsync(ShippingDetails d) =>
             _services.SupplierRepository.UpdateOrderingContactAsync(
                 d.SupplierId, Trim(d.AccountId), Trim(d.ContactName), Trim(d.ContactEmail), Trim(d.ContactTelephone),
-                Trim(d.AddressLine1), Trim(d.AddressLine2), Trim(d.City), Trim(d.Province), Trim(d.PostalCode), Trim(d.CountryCode));
+                Trim(d.AddressLine1), Trim(d.AddressLine2), Trim(d.City), Trim(d.Province), Trim(d.PostalCode), Trim(d.CountryCode),
+                Trim(d.BillingAccount));
 
         /// <summary>Rows without a supplier code are skipped, as on the desktop (the empty "new row").</summary>
         public async Task SaveSupplierPreferencesAsync(IEnumerable<SupplierPreferenceRow> rows)

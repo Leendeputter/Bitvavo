@@ -135,6 +135,7 @@ namespace Procurement.Services
                 AccountId = digiKeySupplier?.AccountId,
                 ContactName = digiKeySupplier?.ContactName,
                 ContactEmail = digiKeySupplier?.ContactEmail,
+                BillingAccount = digiKeySupplier?.BillingAccount,
                 ContactTelephone = digiKeySupplier?.ContactTelephone,
                 AddressLine1 = digiKeySupplier?.AddressLine1,
                 AddressLine2 = digiKeySupplier?.AddressLine2,

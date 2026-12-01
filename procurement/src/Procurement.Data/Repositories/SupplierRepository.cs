@@ -53,7 +53,8 @@ namespace Procurement.Data.Repositories
         /// </summary>
         public Task UpdateOrderingContactAsync(
             int id, string accountId, string contactName, string contactEmail, string contactTelephone,
-            string addressLine1, string addressLine2, string city, string province, string postalCode, string countryCode) =>
+            string addressLine1, string addressLine2, string city, string province, string postalCode, string countryCode,
+            string billingAccount) =>
             _context.RunGuardedAsync(async () =>
             {
                 var supplier = await _context.Suppliers.FindAsync(id);
@@ -68,6 +69,7 @@ namespace Procurement.Data.Repositories
                 supplier.Province = province;
                 supplier.PostalCode = postalCode;
                 supplier.CountryCode = countryCode;
+                supplier.BillingAccount = billingAccount;
                 await _context.SaveChangesAsync();
             });
     }

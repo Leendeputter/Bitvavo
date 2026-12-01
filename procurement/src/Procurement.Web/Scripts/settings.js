@@ -164,7 +164,9 @@
     var shippingFields = [
         ['AccountId', 'Account ID'], ['ContactName', 'Contact name'], ['ContactEmail', 'Contact e-mail'],
         ['ContactTelephone', 'Contact telephone'], ['AddressLine1', 'Address line 1'], ['AddressLine2', 'Address line 2'],
-        ['City', 'City'], ['Province', 'Province'], ['PostalCode', 'Postal code'], ['CountryCode', 'Country code']
+        ['City', 'City'], ['Province', 'Province'], ['PostalCode', 'Postal code'], ['CountryCode', 'Country code'],
+        // DigiKey's BillingAccount, a different number than Account ID (1 dec 2026).
+        ['BillingAccount', 'Billing account (DigiKey)']
     ];
     document.getElementById('bt_editShipping').addEventListener('click', function () {
         var row = suppliers.selected();

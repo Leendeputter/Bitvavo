@@ -64,6 +64,9 @@ namespace Procurement.Suppliers.DigiKey
         public string AccountId { get; set; }
         public string ContactName { get; set; }
         public string ContactEmail { get; set; }
+
+        /// <summary>OrderRequest.BillingAccount (1 dec 2026): a separate number from AccountId (CustomerId).</summary>
+        public string BillingAccount { get; set; }
         public string ContactTelephone { get; set; }
         public string AddressLine1 { get; set; }
         public string AddressLine2 { get; set; }

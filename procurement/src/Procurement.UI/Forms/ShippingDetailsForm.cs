@@ -30,6 +30,7 @@ namespace Procurement.UI.Forms
             txt_province.Text = supplier.Province;
             txt_postalCode.Text = supplier.PostalCode;
             txt_countryCode.Text = supplier.CountryCode;
+            txt_billingAccount.Text = supplier.BillingAccount;
         }
 
         public string AccountId => txt_accountId.Text;
@@ -42,5 +43,6 @@ namespace Procurement.UI.Forms
         public string Province => txt_province.Text;
         public string PostalCode => txt_postalCode.Text;
         public string CountryCode => txt_countryCode.Text;
+        public string BillingAccount => txt_billingAccount.Text;
     }
 }

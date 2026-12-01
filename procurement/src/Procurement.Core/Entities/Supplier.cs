@@ -44,6 +44,9 @@ namespace Procurement.Core.Entities
         public string ContactName { get; set; }
         public string ContactEmail { get; set; }
         public string ContactTelephone { get; set; }
+
+        /// <summary>DigiKey's "BillingAccount" (1 dec 2026, Leen: "Billing Account en CustomerID zijn verschillend"); empty = not sent.</summary>
+        public string BillingAccount { get; set; }
         public string AddressLine1 { get; set; }
         public string AddressLine2 { get; set; }
         public string City { get; set; }

@@ -432,9 +432,9 @@ namespace Procurement.Suppliers.DigiKey
                     RequestedQuantity = l.Quantity,
                     UnitPrice = (double)l.UnitPrice
                 }).ToList(),
-                // Billed to the DigiKey account (1 dec 2026, DigiKey's mail to Leen): the same Account ID
-                // as ShippingContact.CustomerId, sent as a number.
-                BillingAccount = long.TryParse((_options.AccountId ?? string.Empty).Trim(), out var account) ? account : (long?)null
+                // Billed to the DigiKey billing account (1 dec 2026, DigiKey's mail to Leen; Leen: "Billing
+                // Account en CustomerID zijn verschillend"): its own field, sent as a number, left out when empty.
+                BillingAccount = long.TryParse((_options.BillingAccount ?? string.Empty).Trim(), out var account) ? account : (long?)null
             };
 
             var body = JsonConvert.SerializeObject(orderRequest);

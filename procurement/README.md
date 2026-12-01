@@ -2132,7 +2132,11 @@ in hetzelfde pad onder `Logging.FileName`.
   hun uitval. Cut tape, re-reel en bulk tellen niet als verpakking.
 - **1 dec 2026 — DigiKey: BillingAccount en "Invalid clientId".** Leen kreeg van DigiKey: "BuyerContact":
   {"Address":{"Email":...}}, "ShippingContact": {CustomerId: ...}, "BillingAccount": .... De order stuurt nu ook
-  BillingAccount mee (= Account ID, als getal); CustomerId op de contacten en het e-mailadres zaten er al in, en
+  BillingAccount mee; CustomerId op de contacten en het e-mailadres zaten er al in, en
   contact e-mail is nu verplicht voor een DigiKey-order. Daarnaast: "DigiKey OAuth2 token request failed (401):
   Invalid clientId". Alle App Secrets worden nu getrimd (een meegeplakte spatie of regeleinde); verder moet de
   Client ID bij de app horen die past bij IsSandbox (sandbox-app = vinkje aan, productie-app = uit).
+  Daarna (Leen: "Billing Account en CustomerID zijn verschillend"): eigen veld Supplier.BillingAccount (nvarchar(50)),
+  in Edit Shipping Details... (web en desktop) als "Billing Account (DigiKey)". De order stuurt dat als BillingAccount
+  (getal; leeg = niet meegestuurd); Account ID blijft de CustomerId. Upgrade-script:
+  procurement-upgrade-2026-12-01-billingaccount.sql (de desktop maakt het ook bij het opstarten).

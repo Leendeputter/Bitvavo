@@ -48,6 +48,8 @@ namespace Procurement.UI.Forms
             this.txt_postalCode = new System.Windows.Forms.TextBox();
             this.lbl_countryCode = new System.Windows.Forms.Label();
             this.txt_countryCode = new System.Windows.Forms.TextBox();
+            this.lbl_billingAccount = new System.Windows.Forms.Label();
+            this.txt_billingAccount = new System.Windows.Forms.TextBox();
             this.bt_save = new System.Windows.Forms.Button();
             this.bt_cancel = new System.Windows.Forms.Button();
             this.SuspendLayout();
@@ -213,14 +215,30 @@ namespace Procurement.UI.Forms
             this.txt_countryCode.Size = new System.Drawing.Size(220, 20);
             this.txt_countryCode.TabIndex = 19;
             // 
+            // lbl_billingAccount
+            // 
+            this.lbl_billingAccount.AutoSize = true;
+            this.lbl_billingAccount.Location = new System.Drawing.Point(12, 295);
+            this.lbl_billingAccount.Name = "lbl_billingAccount";
+            this.lbl_billingAccount.Size = new System.Drawing.Size(140, 13);
+            this.lbl_billingAccount.TabIndex = 22;
+            this.lbl_billingAccount.Text = "Billing Account (DigiKey):";
+            // 
+            // txt_billingAccount
+            // 
+            this.txt_billingAccount.Location = new System.Drawing.Point(180, 292);
+            this.txt_billingAccount.Name = "txt_billingAccount";
+            this.txt_billingAccount.Size = new System.Drawing.Size(220, 20);
+            this.txt_billingAccount.TabIndex = 23;
+            // 
             // bt_save
             // 
             this.bt_save.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.bt_save.DialogResult = System.Windows.Forms.DialogResult.OK;
-            this.bt_save.Location = new System.Drawing.Point(214, 302);
+            this.bt_save.Location = new System.Drawing.Point(214, 330);
             this.bt_save.Name = "bt_save";
             this.bt_save.Size = new System.Drawing.Size(90, 27);
-            this.bt_save.TabIndex = 20;
+            this.bt_save.TabIndex = 24;
             this.bt_save.Text = "Save";
             this.bt_save.UseVisualStyleBackColor = true;
             // 
@@ -228,10 +246,10 @@ namespace Procurement.UI.Forms
             // 
             this.bt_cancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.bt_cancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.bt_cancel.Location = new System.Drawing.Point(310, 302);
+            this.bt_cancel.Location = new System.Drawing.Point(310, 330);
             this.bt_cancel.Name = "bt_cancel";
             this.bt_cancel.Size = new System.Drawing.Size(90, 27);
-            this.bt_cancel.TabIndex = 21;
+            this.bt_cancel.TabIndex = 25;
             this.bt_cancel.Text = "Cancel";
             this.bt_cancel.UseVisualStyleBackColor = true;
             // 
@@ -241,9 +259,11 @@ namespace Procurement.UI.Forms
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.bt_cancel;
-            this.ClientSize = new System.Drawing.Size(414, 341);
+            this.ClientSize = new System.Drawing.Size(414, 369);
             this.Controls.Add(this.bt_cancel);
             this.Controls.Add(this.bt_save);
+            this.Controls.Add(this.txt_billingAccount);
+            this.Controls.Add(this.lbl_billingAccount);
             this.Controls.Add(this.txt_countryCode);
             this.Controls.Add(this.lbl_countryCode);
             this.Controls.Add(this.txt_postalCode);
@@ -297,6 +317,8 @@ namespace Procurement.UI.Forms
         private System.Windows.Forms.TextBox txt_postalCode;
         private System.Windows.Forms.Label lbl_countryCode;
         private System.Windows.Forms.TextBox txt_countryCode;
+        private System.Windows.Forms.Label lbl_billingAccount;
+        private System.Windows.Forms.TextBox txt_billingAccount;
         private System.Windows.Forms.Button bt_save;
         private System.Windows.Forms.Button bt_cancel;
     }

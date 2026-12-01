@@ -23,6 +23,7 @@ namespace Procurement.Data.Configurations
             Property(s => s.ContactName).HasMaxLength(200);
             Property(s => s.ContactEmail).HasMaxLength(200);
             Property(s => s.ContactTelephone).HasMaxLength(50);
+            Property(s => s.BillingAccount).HasMaxLength(50);
             Property(s => s.AddressLine1).HasMaxLength(100);
             Property(s => s.AddressLine2).HasMaxLength(100);
             Property(s => s.City).HasMaxLength(100);

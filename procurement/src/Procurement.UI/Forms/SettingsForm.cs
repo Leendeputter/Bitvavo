@@ -154,7 +154,7 @@ namespace Procurement.UI.Forms
             foreach (var column in new[]
             {
                 "Capabilities", "ClientIdEncrypted", "ClientSecretEncrypted", "ApiKeyEncrypted", "RefreshTokenEncrypted",
-                "AccountId", "ContactName", "ContactEmail", "ContactTelephone", "AddressLine1", "AddressLine2", "City", "Province", "PostalCode", "CountryCode"
+                "AccountId", "ContactName", "ContactEmail", "ContactTelephone", "AddressLine1", "AddressLine2", "City", "Province", "PostalCode", "CountryCode", "BillingAccount"
             })
                 if (dgv_suppliers.Columns[column] != null)
                     dgv_suppliers.Columns[column].Visible = false;
@@ -277,7 +277,8 @@ namespace Procurement.UI.Forms
                 {
                     await _supplierRepository.UpdateOrderingContactAsync(
                         supplierId, dialog.AccountId, dialog.ContactName, dialog.ContactEmail, dialog.ContactTelephone,
-                        dialog.AddressLine1, dialog.AddressLine2, dialog.City, dialog.Province, dialog.PostalCode, dialog.CountryCode);
+                        dialog.AddressLine1, dialog.AddressLine2, dialog.City, dialog.Province, dialog.PostalCode, dialog.CountryCode,
+                        dialog.BillingAccount);
                     MessageBox.Show(this, "Verzendgegevens opgeslagen.", "Opgeslagen", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
