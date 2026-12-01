@@ -295,7 +295,20 @@ namespace Procurement.Suppliers.DigiKey.Http
                 new KeyValuePair<string, string>("refresh_token", _options.RefreshToken)
             });
 
-            var token = await RequestTokenAsync(form).ConfigureAwait(false);
+            // A refresh token DigiKey no longer accepts (1 dec 2026, Leen: 500 "Error in API proxy" after the Client
+            // ID / IsSandbox was changed: the stored token belongs to the other app or environment) can only be
+            // replaced by authorizing again, so the error says so.
+            DigiKeyTokenResponse token;
+            try
+            {
+                token = await RequestTokenAsync(form).ConfigureAwait(false);
+            }
+            catch (SupplierException ex) when (ex.ErrorCode == SupplierErrorCode.AuthenticationError)
+            {
+                throw new SupplierException(DigiKeyAdapter.Code, SupplierErrorCode.AuthenticationError,
+                    ex.Message + " De opgeslagen DigiKey Ordering-autorisatie werkt niet (meer) voor deze Client ID/omgeving " +
+                    $"({(_options.IsSandbox ? "sandbox" : "productie")}): doe Settings > Suppliers > DIGIKEY > \"Authorize Ordering...\" opnieuw.", ex);
+            }
             _orderingAccessToken = token.AccessToken;
             _orderingAccessTokenExpiresAtUtc = DateTime.UtcNow.AddSeconds(Math.Max(0, token.ExpiresInSeconds - 60));
 

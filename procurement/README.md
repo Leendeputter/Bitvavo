@@ -2140,3 +2140,7 @@ in hetzelfde pad onder `Logging.FileName`.
   in Edit Shipping Details... (web en desktop) als "Billing Account (DigiKey)". De order stuurt dat als BillingAccount
   (getal; leeg = niet meegestuurd); Account ID blijft de CustomerId. Upgrade-script:
   procurement-upgrade-2026-12-01-billingaccount.sql (de desktop maakt het ook bij het opstarten).
+- **1 dec 2026 — DigiKey-order: token vernieuwen mislukt (500 "Error in API proxy").** Leen: PO 70147891 in MAX,
+  "API-order mislukt: AuthenticationError: DigiKey OAuth2 token request failed (500): Internal server error (Error in
+  API proxy)". De order gebruikt het 3-legged refresh-token van "Authorize Ordering..."; na het wijzigen van Client ID
+  of IsSandbox hoort dat token bij de andere app/omgeving. De fout zegt nu dat Authorize Ordering opnieuw moet.
