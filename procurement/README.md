@@ -2130,3 +2130,9 @@ in hetzelfde pad onder `Logging.FileName`.
   een offer (OriginalReel, Tray of Tube met PackagingQuantity > 1), dan krijgt dat offer geen extra voor uitval
   (ProcurementEngine.IsWholePackages; sourcing-log "geen extra voor uitval"). Andere offers van dezelfde regel houden
   hun uitval. Cut tape, re-reel en bulk tellen niet als verpakking.
+- **1 dec 2026 — DigiKey: BillingAccount en "Invalid clientId".** Leen kreeg van DigiKey: "BuyerContact":
+  {"Address":{"Email":...}}, "ShippingContact": {CustomerId: ...}, "BillingAccount": .... De order stuurt nu ook
+  BillingAccount mee (= Account ID, als getal); CustomerId op de contacten en het e-mailadres zaten er al in, en
+  contact e-mail is nu verplicht voor een DigiKey-order. Daarnaast: "DigiKey OAuth2 token request failed (401):
+  Invalid clientId". Alle App Secrets worden nu getrimd (een meegeplakte spatie of regeleinde); verder moet de
+  Client ID bij de app horen die past bij IsSandbox (sandbox-app = vinkje aan, productie-app = uit).

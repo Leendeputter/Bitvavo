@@ -431,7 +431,10 @@ namespace Procurement.Suppliers.DigiKey
                     DigiKeyPartNumber = l.SupplierPartNumber,
                     RequestedQuantity = l.Quantity,
                     UnitPrice = (double)l.UnitPrice
-                }).ToList()
+                }).ToList(),
+                // Billed to the DigiKey account (1 dec 2026, DigiKey's mail to Leen): the same Account ID
+                // as ShippingContact.CustomerId, sent as a number.
+                BillingAccount = long.TryParse((_options.AccountId ?? string.Empty).Trim(), out var account) ? account : (long?)null
             };
 
             var body = JsonConvert.SerializeObject(orderRequest);
@@ -467,12 +470,13 @@ namespace Procurement.Suppliers.DigiKey
         private void EnsureOrderingContactConfigured()
         {
             if (string.IsNullOrEmpty(_options.AccountId) || string.IsNullOrEmpty(_options.ContactName) ||
+                string.IsNullOrEmpty(_options.ContactEmail) ||
                 string.IsNullOrEmpty(_options.AddressLine1) || string.IsNullOrEmpty(_options.City) ||
                 string.IsNullOrEmpty(_options.PostalCode) || string.IsNullOrEmpty(_options.CountryCode))
             {
                 throw new SupplierException(Code, SupplierErrorCode.UnknownError,
-                    "DigiKey-verzendgegevens zijn niet volledig ingevuld — vul Account ID/contactnaam/adres in via " +
-                    "Instellingen -> Suppliers -> \"Verzendgegevens bewerken...\" voordat je een order plaatst.");
+                    "DigiKey-verzendgegevens zijn niet volledig ingevuld: vul Account ID, contactnaam, contact e-mail en adres in via " +
+                    "Settings > Suppliers > DIGIKEY > Edit Shipping Details... voordat je een order plaatst.");
             }
         }
 

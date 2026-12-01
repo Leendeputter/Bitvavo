@@ -107,7 +107,9 @@ namespace Procurement.Services
                 if (!IsReal(supplier)) return null;
                 try
                 {
-                    return read();
+                    // Trimmed (1 dec 2026, Leen: DigiKey "Invalid clientId"): a space or line break pasted
+                    // along with a key is never part of it.
+                    return read()?.Trim();
                 }
                 catch (System.UnauthorizedAccessException ex)
                 {

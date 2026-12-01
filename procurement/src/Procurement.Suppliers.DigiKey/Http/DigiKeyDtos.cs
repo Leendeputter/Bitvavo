@@ -168,6 +168,11 @@ namespace Procurement.Suppliers.DigiKey.Http
 
         [JsonProperty("LineItems")]
         public List<DigiKeyLineItemDto> LineItems { get; set; }
+
+        // DigiKey (mail to Leen, 1 dec 2026): "BillingAccount": <account number>, next to
+        // BuyerContact.Address.Email and ShippingContact.CustomerId. Left out when unknown.
+        [JsonProperty("BillingAccount", NullValueHandling = NullValueHandling.Ignore)]
+        public long? BillingAccount { get; set; }
     }
 
     // BuyerContact and ShippingContact are separate properties in OrderRequest, but identically
